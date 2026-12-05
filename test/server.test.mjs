@@ -5,7 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv';
-import { AGENT_BRIEF, FIRST_CONVERSATION, TOOL_NAMES, createDataServer } from '../server.mjs';
+import { AGENT_BRIEF, ALL_TOOL_NAMES, FIRST_CONVERSATION, HIDDEN_HEDGE_TOOLS, TOOL_NAMES, createDataServer } from '../server.mjs';
 import { getSmokeScope, hasExpectedTools, selectEventId } from '../smoke.mjs';
 
 const NODE22 = process.execPath;
@@ -94,7 +94,13 @@ test('smoke scope supports explicit dated sport and an opt-in scoped futures req
 
 test('smoke tool contract requires exactly the reviewed unique tool names in any order', () => {
   const expected = TOOL_NAMES;
-  assert.equal(expected.length, 85);
+  assert.equal(expected.length, 80);
+  assert.equal(ALL_TOOL_NAMES.length, 85);
+  assert.equal(HIDDEN_HEDGE_TOOLS.length, 5);
+  for (const name of HIDDEN_HEDGE_TOOLS) {
+    assert.equal(expected.includes(name), false);
+    assert.equal(ALL_TOOL_NAMES.includes(name), true);
+  }
   assert.equal(hasExpectedTools(expected.slice().reverse().map((name) => ({ name }))), true);
   assert.equal(hasExpectedTools(expected.slice(0, 4).map((name) => ({ name }))), false);
   assert.equal(hasExpectedTools([
@@ -981,4 +987,69 @@ test('stdio remains available for discovery without a key', async () => {
   } finally {
     await client.close();
   }
+});
+
+test('public discovery hides hedge tools and hedge channel schema while preserving opt-in implementations', async () => {
+  let fetches = 0;
+  let sockets = 0;
+  class NeverSocket { constructor() { sockets += 1; } }
+  await withServer(async () => {
+    fetches += 1;
+    return response({ opportunities: [] });
+  }, async (client) => {
+    const { tools } = await client.listTools();
+    const names = tools.map((tool) => tool.name);
+    assert.equal(names.length, 80);
+    for (const curated of ['list_sports', 'list_affiliates', 'list_markets', 'list_events', 'get_main_lines', 'list_futures']) {
+      assert.equal(names.includes(curated), true, curated);
+    }
+    for (const hidden of HIDDEN_HEDGE_TOOLS) {
+      assert.equal(names.includes(hidden), false, hidden);
+      let failed = false;
+      try {
+        const hiddenResult = await client.callTool({ name: hidden, arguments: {} });
+        failed = hiddenResult.isError === true;
+      } catch {
+        failed = true;
+      }
+      assert.equal(failed, true, `expected hidden tool ${hidden} call to fail`);
+    }
+    const multiplex = tools.find((tool) => tool.name === 'capture_live_stream');
+    assert.ok(multiplex);
+    assert.equal(/hedge/i.test(multiplex.description), false);
+    const subProps = multiplex.inputSchema.properties.subscriptions.items.properties;
+    assert.equal(subProps.channel.enum.includes('hedge'), false);
+    for (const hedgeField of ['sources', 'min_percent', 'include_live', 'include_links']) {
+      assert.equal(Object.hasOwn(subProps.params.properties, hedgeField), false, hedgeField);
+    }
+    assert.equal(/hedge/i.test(AGENT_BRIEF), false);
+    let hedgeChannelFailed = false;
+    try {
+      const channelResult = await client.callTool({
+        name: 'capture_live_stream',
+        arguments: { subscriptions: [{ id: 'h', channel: 'hedge', params: { event_ids: ['evt-1'], affiliate_ids: [19] } }] },
+      });
+      hedgeChannelFailed = channelResult.isError === true;
+    } catch {
+      hedgeChannelFailed = true;
+    }
+    assert.equal(hedgeChannelFailed, true, 'expected capture_live_stream hedge channel to fail');
+  }, { WebSocketImpl: NeverSocket });
+  assert.equal(fetches, 0);
+  assert.equal(sockets, 0);
+
+  await withServer(async (url) => {
+    fetches += 1;
+    assert.equal(url.pathname, '/api/v2/hedge');
+    return response({ opportunities: [] });
+  }, async (client) => {
+    const { tools } = await client.listTools();
+    assert.deepEqual(tools.map((tool) => tool.name), ALL_TOOL_NAMES);
+    const multiplex = tools.find((tool) => tool.name === 'capture_live_stream');
+    assert.equal(multiplex.inputSchema.properties.subscriptions.items.properties.channel.enum.includes('hedge'), true);
+    const result = await client.callTool({ name: 'v2GetHedgeOpportunities', arguments: {} });
+    assert.equal(result.isError ?? false, false);
+  }, { includeHedgeTools: true, WebSocketImpl: NeverSocket });
+  assert.equal(fetches, 1);
+  assert.equal(sockets, 0);
 });

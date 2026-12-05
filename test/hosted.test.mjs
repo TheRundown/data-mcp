@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { createHostedServer } from '../hosted.mjs';
-import { TOOL_NAMES } from '../server.mjs';
+import { ALL_TOOL_NAMES, HIDDEN_HEDGE_TOOLS, TOOL_NAMES } from '../server.mjs';
 import { OAUTH_RESOURCE, OAUTH_EXCHANGE_URL, OAUTH_METADATA_PATH, OAUTH_ISSUER, exchangeOAuthCredential } from '../oauth.mjs';
 import WebSocket, { WebSocketServer } from 'ws';
 
@@ -1207,4 +1207,49 @@ test('OAuth metadata allows only the ChatGPT portal origins, read-only, without 
     assert.equal(plain.headers['access-control-allow-origin'], undefined);
     assert.equal(reads, 0);
   } finally { await service.close(); }
+});
+
+test('hosted endpoints hide the five hedge tools by default across key, anonymous, and OAuth discovery', async () => {
+  assert.throws(() => createHostedServer({ publicOrigin: 'https://mcp.example.com', includeHedgeTools: 'maybe' }), /THERUNDOWN_MCP_INCLUDE_HEDGE_TOOLS/);
+  let reads = 0;
+  const service = await hosted(async () => {
+    reads += 1;
+    return response({ sports: [] });
+  }, { exchangeSecret: EXCHANGE_SECRET });
+  try {
+    const listBody = { jsonrpc: '2.0', id: 'list-public', method: 'tools/list', params: {} };
+    for (const resp of [
+      await post(service.origin, { body: listBody }),
+      await postAnonymous(service.origin, { body: listBody }),
+      await oauthPost(service.origin, { token: null, body: listBody }),
+    ]) {
+      assert.equal(resp.status, 200);
+      const { tools } = (await resp.json()).result;
+      assert.equal(tools.length, 80);
+      const names = tools.map((tool) => tool.name);
+      for (const hidden of HIDDEN_HEDGE_TOOLS) assert.equal(names.includes(hidden), false, hidden);
+      for (const curated of ['list_sports', 'list_affiliates', 'list_markets', 'list_events', 'get_main_lines', 'list_futures']) {
+        assert.equal(names.includes(curated), true, curated);
+      }
+      const multiplex = tools.find((tool) => tool.name === 'capture_live_stream');
+      assert.equal(multiplex.inputSchema.properties.subscriptions.items.properties.channel.enum.includes('hedge'), false);
+    }
+    for (const hidden of HIDDEN_HEDGE_TOOLS) {
+      const resp = await post(service.origin, {
+        body: { jsonrpc: '2.0', id: `call-${hidden}`, method: 'tools/call', params: { name: hidden, arguments: {} } },
+      });
+      assert.equal(resp.status, 200);
+      const payload = await resp.json();
+      assert.ok(payload.error || payload.result?.isError === true, `expected hidden tool ${hidden} call to fail`);
+    }
+    assert.equal(reads, 0);
+  } finally { await service.close(); }
+
+  const enabled = await hosted(async () => response({ sports: [] }), { includeHedgeTools: true });
+  try {
+    const resp = await post(enabled.origin, { body: { jsonrpc: '2.0', id: 'list-all', method: 'tools/list', params: {} } });
+    assert.equal(resp.status, 200);
+    const { tools } = (await resp.json()).result;
+    assert.deepEqual(tools.map((tool) => tool.name), ALL_TOOL_NAMES);
+  } finally { await enabled.close(); }
 });

@@ -26,10 +26,16 @@ const v1Filters = z.strictObject({ ...common, sport_ids: v1Ids(3).optional(), af
 const marketFilters = z.strictObject({ ...common, ...price });
 const hedgeFilters = z.strictObject(hedge);
 const resume = z.strictObject({ plays: z.record(eventId, z.number().int().positive().max(4294967295)).refine((value) => Object.keys(value).length >= 1 && Object.keys(value).length <= 5) });
-const params = z.strictObject({ ...common, ...price, ...hedge, date: date.optional(), offset: z.number().int().min(-840).max(840).optional(), snapshot: z.boolean().optional(), participant_ids: ids(12).optional(), participant_type: z.enum(['TYPE_TEAM', 'TYPE_PLAYER', 'TYPE_RESULT']).optional(), hide_no_markets: z.boolean().optional(), event_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), exclude_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), limit: z.number().int().min(1).max(500).optional(), before_sequence: z.number().int().positive().max(4294967295).optional(), after_sequence: z.number().int().positive().max(4294967295).optional(), resume: resume.optional() });
+const commonParams = {
+  ...common, ...price, date: date.optional(), offset: z.number().int().min(-840).max(840).optional(), snapshot: z.boolean().optional(), participant_ids: ids(12).optional(), participant_type: z.enum(['TYPE_TEAM', 'TYPE_PLAYER', 'TYPE_RESULT']).optional(), hide_no_markets: z.boolean().optional(), event_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), exclude_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), limit: z.number().int().min(1).max(500).optional(), before_sequence: z.number().int().positive().max(4294967295).optional(), after_sequence: z.number().int().positive().max(4294967295).optional(), resume: resume.optional(),
+};
+const params = z.strictObject({ ...commonParams, ...hedge });
+const publicParams = z.strictObject(commonParams);
 const subscriptionId = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/);
 const subscription = z.strictObject({ id: subscriptionId, channel: z.enum(['markets', 'scores', 'plays', 'stats', 'live', 'live_game_state', 'game_state', 'futures', 'hedge']), params });
+const publicSubscription = z.strictObject({ id: subscriptionId, channel: z.enum(['markets', 'scores', 'plays', 'stats', 'live', 'live_game_state', 'game_state', 'futures']), params: publicParams });
 const action = z.strictObject({ action: z.enum(['snapshot', 'resync', 'usage', 'unsubscribe']), id: subscriptionId.optional(), params: params.optional() });
+const publicAction = z.strictObject({ action: z.enum(['snapshot', 'resync', 'usage', 'unsubscribe']), id: subscriptionId.optional(), params: publicParams.optional() });
 
 function scopeErrors(value, ctx) {
   const add = (message) => ctx.addIssue({ code: 'custom', message });
@@ -97,6 +103,11 @@ export const liveStreamSchemas = Object.freeze({
   v2_hedge: withScope(z.strictObject({ filters: hedgeFilters, ...observe }), 'v2_hedge'),
   v2: withScope(z.strictObject({ subscriptions: z.array(subscription).min(1).max(3), actions: z.array(action).max(6).default([]), ...observe }), 'v2'),
 });
+export const publicLiveStreamSchemas = Object.freeze({
+  v1: liveStreamSchemas.v1,
+  v2_markets: liveStreamSchemas.v2_markets,
+  v2: withScope(z.strictObject({ subscriptions: z.array(publicSubscription).min(1).max(3), actions: z.array(publicAction).max(6).default([]), ...observe }), 'v2'),
+});
 
 export class LiveStreamError extends Error {
   constructor(code, status = null, retryAfter = null) {
@@ -142,9 +153,10 @@ function redact(value, key) {
 
 // Every invocation owns and closes one actual upstream socket. The injected
 // constructor is a server dependency for offline tests, never a tool input.
-export async function captureWebSocket({ endpoint, apiKey, args, signal, expiresAt }, { WebSocketImpl = WebSocket } = {}) {
-  if (!liveStreamSchemas[endpoint]) throw new LiveStreamError('invalid_request');
-  const parsed = liveStreamSchemas[endpoint].safeParse(args);
+export async function captureWebSocket({ endpoint, apiKey, args, signal, expiresAt }, { WebSocketImpl = WebSocket, includeHedgeTools = true } = {}) {
+  const schemas = includeHedgeTools ? liveStreamSchemas : publicLiveStreamSchemas;
+  if (!schemas[endpoint]) throw new LiveStreamError('invalid_request');
+  const parsed = schemas[endpoint].safeParse(args);
   if (!parsed.success) throw new LiveStreamError('invalid_request');
   args = parsed.data;
   if (typeof apiKey !== 'string' || !apiKey || apiKey.length > 4096 || /[\s,]/.test(apiKey)) throw new LiveStreamError('missing_credentials', 401);

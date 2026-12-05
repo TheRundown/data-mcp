@@ -3,7 +3,7 @@ import { EventEmitter } from 'node:events';
 import { createServer } from 'node:http';
 import test from 'node:test';
 import WebSocket, { WebSocketServer } from 'ws';
-import { captureWebSocket, liveStreamSchemas } from '../live-stream.mjs';
+import { captureWebSocket, liveStreamSchemas, publicLiveStreamSchemas } from '../live-stream.mjs';
 
 const apiKey = 'isolated-product-key';
 const marketArgs = { filters: { event_ids: ['event-test'], market_ids: [1], affiliate_ids: [19] }, duration_ms: 20 };
@@ -80,6 +80,10 @@ test('held hedge source is rejected before dedicated or multiplex socket creatio
   const allowed = { event_ids: ['event-test'], affiliate_ids: [19], sources: ['sportsbook'] };
   assert.equal(liveStreamSchemas.v2_hedge.safeParse({ filters: allowed }).success, true);
   assert.equal(liveStreamSchemas.v2.safeParse({ subscriptions: [subscription('h', 'hedge', allowed)] }).success, true);
+  assert.deepEqual(Object.keys(publicLiveStreamSchemas).sort(), ['v1', 'v2', 'v2_markets']);
+  assert.equal(publicLiveStreamSchemas.v2.safeParse({ subscriptions: [subscription('h', 'hedge', allowed)] }).success, false);
+  await assert.rejects(captureWebSocket({ endpoint: 'v2_hedge', apiKey, args: { filters: allowed } }, { ...dependencies, includeHedgeTools: false }), { code: 'invalid_request' });
+  await assert.rejects(captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription('h', 'hedge', allowed)] } }, { ...dependencies, includeHedgeTools: false }), { code: 'invalid_request' });
   assert.equal(calls, 0);
 });
 
