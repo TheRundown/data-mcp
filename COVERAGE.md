@@ -2,7 +2,7 @@
 
 Source coverage is not a claim of deployment or directory approval. A live check on 2026-11-27 found version 0.4.0 with 85 tools on the hosted endpoint, under the same names this source registers. The 2026-10-03 proof that found version 0.3.0 with six tools is historical. A private ChatGPT connection is incomplete delivery.
 
-Version 0.4.0 registers 85 tools: six convenience tools, 75 canonical REST operations and four real WebSocket captures. This covers all 61 public-docs REST paths plus 14 additional customer operations, 47 compatibility aliases and 12 explicitly retired registrations. Private/admin, internal push/assistant and account mutation routes are excluded. Aff27 OFF; #11832 HOLD (experimental propposev excluded).
+Version 0.4.0 registers 80 public tools by default: six convenience tools, 71 public REST operations and three real WebSocket captures (five additional hedge tools remain implemented in source behind an opt-in server flag and are hidden from the public catalog). Private/admin, internal push/assistant and account mutation routes are excluded. Aff27 OFF; #11832 HOLD (experimental propposev excluded).
 
 ## REST operations
 
@@ -53,10 +53,6 @@ Version 0.4.0 registers 85 tools: six convenience tools, 75 canonical REST opera
 | `v2GetBestLineByEvent` | GET | `/api/v2/events/{eventID}/best-line` | No |
 | `v2GetBestOddsByEvent` | GET | `/api/v2/events/{event_id}/odds/best-line` | No |
 | `v2GetPlaysByEvent` | GET | `/api/v2/events/{eventID}/plays` | No |
-| `v2GetHedgeOpportunities` | GET | `/api/v2/hedge` | No |
-| `v2GetTopHedgeOpportunities` | GET | `/api/v2/hedge/top` | No |
-| `v2GetHedgeOpportunityByID` | GET | `/api/v2/hedge/{id}` | No |
-| `v2GetHedgeOpportunitiesByEvent` | GET | `/api/v2/hedge/event/{event_id}` | No |
 | `v2GetBestOdds` | GET | `/api/v2/odds/best-line` | No |
 | `v2GetSteamers` | GET | `/api/v2/odds/steamers` | No |
 | `v2GetOutliers` | GET | `/api/v2/odds/outliers` | No |
@@ -165,8 +161,7 @@ Aliases use the same customer handlers and are represented by the canonical oper
 | --- | --- | --- |
 | capture_v1_stream | /api/v1/ws | Legacy frames with explicit event/book scope |
 | capture_market_stream | /api/v2/ws/markets | V2 price frames with event/sport, market and book scope |
-| capture_live_stream | /api/v2/ws | Markets, scores, plays, stats, live game state and aliases, futures, hedge; supported subscribe/unsubscribe, usage, snapshot/resync, plays resume |
-| capture_hedge_stream | /api/v2/ws/hedge | Dedicated hedge updates with independent HedgeAccess/pass gate |
+| capture_live_stream | /api/v2/ws | Markets, scores, plays, stats, live game state and aliases, futures; supported subscribe/unsubscribe, usage, snapshot/resync, plays resume |
 
 ChatGPT uses HTTPS Streamable HTTP; the adapter opens a real authenticated TLS WebSocket upstream. This is not native ChatGPT WebSocket transport. One call has a 2-second handshake, at most 5 seconds of observation / 50 received messages / 256 KiB retained frames, and at most 100 ms graceful close before termination. An over-limit frame is discarded and the result marked incomplete. The account connection and subscription quotas still apply; multiplex calls allow at most three bounded subscriptions.
 

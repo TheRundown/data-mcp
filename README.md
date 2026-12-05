@@ -2,7 +2,7 @@
 
 > This is the official TheRundown source repository. `aigeon-ai/therundown` is unofficial.
 
-Version 0.4.0 is released; the hosted server at `https://mcp.therundown.io/mcp` reports it. It registers 85 read-only tools: 75 public REST operation tools, four bounded actual WebSocket capture tools, and six existing convenience tools. It uses the official MCP SDK and Node.js 22+. [COVERAGE.md](COVERAGE.md) lists exact routes, aliases, retired/private exclusions and transport limits.
+Version 0.4.0 is released; the hosted server at `https://mcp.therundown.io/mcp` reports it. By default it registers 80 public read-only tools: 71 public REST operation tools, three bounded actual WebSocket capture tools, and six existing convenience tools. It uses the official MCP SDK and Node.js 22+. [COVERAGE.md](COVERAGE.md) lists exact routes, aliases, retired/private exclusions and transport limits.
 
 The hosted account connection is `https://mcp.therundown.io/oauth/mcp`; legacy `/` and `/mcp` accept Product API keys in authenticated headers.
 

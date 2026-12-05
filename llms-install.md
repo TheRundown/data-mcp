@@ -12,7 +12,7 @@ There are two ways to connect. Use the hosted server unless you need a local pro
 
 Add a remote MCP server in your client with that URL and that header. Do not put the key in the URL, in a prompt or in a committed file.
 
-The hosted server reports version 0.4.0 with 85 read-only tools. [COVERAGE.md](COVERAGE.md) lists them.
+The hosted server reports version 0.4.0 with 80 public read-only tools. [COVERAGE.md](COVERAGE.md) lists them.
 
 ## Local server over stdio
 

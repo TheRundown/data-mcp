@@ -36,6 +36,15 @@ function positiveInteger(value, fallback, label, max = Number.MAX_SAFE_INTEGER) 
   return parsed;
 }
 
+function booleanFlag(value, fallback, label) {
+  if (value === undefined || value === '') return fallback;
+  if (typeof value === 'boolean') return value;
+  const normalized = String(value).toLowerCase();
+  if (normalized === '1' || normalized === 'true') return true;
+  if (normalized === '0' || normalized === 'false') return false;
+  configError(`${label} must be true, false, 1, or 0.`);
+}
+
 function publicOriginPolicy(value) {
   if (!value) configError('THERUNDOWN_MCP_PUBLIC_ORIGIN is required.');
   let origin;
@@ -322,11 +331,13 @@ export function createHostedServer({
   maxConcurrent = process.env.THERUNDOWN_MCP_MAX_CONCURRENT,
   requestTimeoutMs = process.env.THERUNDOWN_MCP_REQUEST_TIMEOUT_MS,
   exchangeSecret = process.env.THERUNDOWN_MCP_EXCHANGE_SECRET,
+  includeHedgeTools = process.env.THERUNDOWN_MCP_INCLUDE_HEDGE_TOOLS,
   WebSocketImpl,
 } = {}) {
   const policy = publicOriginPolicy(publicOrigin);
   const concurrencyCap = positiveInteger(maxConcurrent, DEFAULT_CONCURRENCY, 'THERUNDOWN_MCP_MAX_CONCURRENT', MAX_CONCURRENCY);
   const timeoutMs = positiveInteger(requestTimeoutMs, DEFAULT_REQUEST_TIMEOUT_MS, 'THERUNDOWN_MCP_REQUEST_TIMEOUT_MS', 60_000);
+  const exposeHedgeTools = booleanFlag(includeHedgeTools, false, 'THERUNDOWN_MCP_INCLUDE_HEDGE_TOOLS');
   if (typeof fetchImpl !== 'function') configError('fetchImpl must be a function.');
   if (exchangeSecret !== undefined && (typeof exchangeSecret !== 'string'
     || !exchangeSecret || exchangeSecret.length > 4096 || /[\s,]/.test(exchangeSecret))) {
@@ -479,7 +490,7 @@ export function createHostedServer({
         expiresAt = resolved.expiresAt;
       }
       const server = createDataServer({ apiKey: apiKey ?? null, fetchImpl: trackedFetch, oauthSecurity: isOAuth,
-        signal: controller.signal, expiresAt, WebSocketImpl, oauthChallenge: linkingChallenge });
+        signal: controller.signal, expiresAt, WebSocketImpl, includeHedgeTools: exposeHedgeTools, oauthChallenge: linkingChallenge });
       const transport = new StreamableHTTPServerTransport({
         sessionIdGenerator: undefined,
         enableJsonResponse: true,

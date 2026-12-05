@@ -4,7 +4,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { publicProductData } from './public-response.mjs';
-import { captureWebSocket, liveStreamSchemas, LiveStreamError } from './live-stream.mjs';
+import { captureWebSocket, liveStreamSchemas, publicLiveStreamSchemas, LiveStreamError } from './live-stream.mjs';
 import { operationDescriptors } from './product-api.mjs';
 
 const API_BASE = 'https://therundown.io/api/v2';
@@ -44,8 +44,7 @@ time, not price freshness. Preserve returned usage and data-delay headers.
 Read-only calls can consume data points; pagination refetches metered snapshots.
 Respect returned plan entitlements, retry_after, and remaining_points. Unknown
 error details stay null. Do not retry automatically. Futures and most WebSocket
-access require an eligible Ultra plan or higher; dedicated hedge access has its
-own entitlement. The capture tools open real upstream WebSockets through the
+access require an eligible Ultra plan or higher. The capture tools open real upstream WebSockets through the
 HTTPS MCP interface. Each capture closes its socket after at most five seconds
 of observation, 50 messages or 256 KiB, with separate bounded handshake and
 close deadlines. There is no continuous background subscription or automatic
@@ -53,7 +52,7 @@ reconnect. Report incomplete snapshots, replay gaps, and empty captures honestly
 Only plays supports durable resume; stats needs a REST baseline. Priced stream
 capture fails closed for custom plans with restricted period/live/player-prop
 access or delayed data, which the upstream streams cannot filter per frame.
-Use scoped REST data where available; dedicated hedge has its own access rules.
+Use scoped REST data where available.
 Tool schemas
 and account entitlements determine which channel controls are supported.
 Every public Product operation is an individually described tool. Prefer V2;
@@ -263,14 +262,26 @@ export const LIVE_STREAM_TOOLS = [
   { name: 'capture_market_stream', endpoint: 'v2_markets', title: 'Capture live market prices',
     description: 'Read actual V2 market-price WebSocket frames for explicit event/sport, market and affiliate filters. Requires eligible WebSocket access with all periods, live/player-prop access and no delay; restricted custom plans must use REST. Opens one socket for at most five seconds of observation, 50 messages or 256 KiB, then closes. Empty capture is not proof of no changes or no coverage.' },
   { name: 'capture_live_stream', endpoint: 'v2', title: 'Capture multiplexed live sports data',
+    publicDescription: 'Read actual multiplexed WebSocket markets, scores, plays, stats, live game state or futures frames. Supports scoped subscriptions and supported snapshot, resync, usage and unsubscribe controls; only plays supports durable resume. Stats needs a REST baseline. Requires each channel entitlement; priced channels also need all periods, live/player-prop access and no delay. Restricted custom plans can use REST. At most three subscriptions, five seconds of observation, 50 messages and 256 KiB; the socket then closes. No continuous feed or automatic reconnect; report incomplete snapshot/replay and gaps.',
     description: 'Read actual multiplexed WebSocket markets, scores, plays, stats, live game state, futures or hedge frames. Supports scoped subscriptions and supported snapshot, resync, usage and unsubscribe controls; only plays supports durable resume. Stats needs a REST baseline. Requires each channel entitlement; priced channels also need all periods, live/player-prop access and no delay. Restricted custom plans can use REST. At most three subscriptions, five seconds of observation, 50 messages and 256 KiB; the socket then closes. No continuous feed or automatic reconnect; report incomplete snapshot/replay and gaps.' },
   { name: 'capture_hedge_stream', endpoint: 'v2_hedge', title: 'Capture hedge data updates',
     description: 'Read actual frames from the dedicated V2 hedge WebSocket for selected events and books. Requires HedgeAccess or an eligible pass; this dedicated route has its own gate. Returns server-provided calculations only; places no wagers. Capture closes after at most five seconds of observation, 50 messages or 256 KiB. No guaranteed opportunities or continuous coverage.' },
 ];
-export const TOOL_NAMES = Object.freeze([
+export const HIDDEN_HEDGE_TOOLS = Object.freeze([
+  'v2GetHedgeOpportunities',
+  'v2GetTopHedgeOpportunities',
+  'v2GetHedgeOpportunityByID',
+  'v2GetHedgeOpportunitiesByEvent',
+  'capture_hedge_stream',
+]);
+const HIDDEN_HEDGE_TOOL_SET = new Set(HIDDEN_HEDGE_TOOLS);
+export const ALL_TOOL_NAMES = Object.freeze([
   ...Object.keys(TOOL_TITLES), ...operationDescriptors.map(({ name }) => name),
   ...LIVE_STREAM_TOOLS.map(({ name }) => name),
 ]);
+export const TOOL_NAMES = Object.freeze(
+  ALL_TOOL_NAMES.filter((name) => !HIDDEN_HEDGE_TOOL_SET.has(name)),
+);
 
 const isPublicScalar = (value) => value === null || typeof value === 'string'
   || typeof value === 'boolean' || (typeof value === 'number' && Number.isFinite(value));
@@ -490,6 +501,7 @@ async function readBoundedJson(response, maxBytes = MAX_RESPONSE_BYTES) {
 // calls themselves fail before any network activity when it is absent.
 export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetchImpl = fetch, timeoutMs = 15000,
   oauthSecurity = false, signal: requestSignal, expiresAt, WebSocketImpl,
+  includeHedgeTools = ['1', 'true'].includes(String(process.env.THERUNDOWN_MCP_INCLUDE_HEDGE_TOOLS ?? '').toLowerCase()),
   oauthChallenge = 'Bearer resource_metadata="https://mcp.therundown.io/.well-known/oauth-protected-resource/oauth/mcp", scope="mcp:read", error="invalid_token", error_description="Connect or reconnect your TheRundown account to continue"',
 } = {}) {
   if (apiKey !== undefined && apiKey !== null && (typeof apiKey !== 'string' || /[\r\n]/.test(apiKey))) {
@@ -771,19 +783,25 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
   // Use the SDK's public underlying Server API for the ChatGPT descriptor
   // extension; SDK call validation and tool dispatch remain unchanged.
   for (const descriptor of operationDescriptors) {
+    if (!includeHedgeTools && HIDDEN_HEDGE_TOOL_SET.has(descriptor.name)) continue;
     tool(descriptor.name, descriptor.description, descriptor.inputSchema,
       (args, signal) => descriptor.execute(args, request, signal), {
         title: descriptor.title, outputSchema: outputSchema(z.unknown()),
       });
   }
 
+  const streamSchemas = includeHedgeTools ? liveStreamSchemas : publicLiveStreamSchemas;
   for (const descriptor of LIVE_STREAM_TOOLS) {
-    tool(descriptor.name, descriptor.description, liveStreamSchemas[descriptor.endpoint], async (args, signal) => {
+    if (!includeHedgeTools && HIDDEN_HEDGE_TOOL_SET.has(descriptor.name)) continue;
+    const description = !includeHedgeTools && descriptor.publicDescription
+      ? descriptor.publicDescription
+      : descriptor.description;
+    tool(descriptor.name, description, streamSchemas[descriptor.endpoint], async (args, signal) => {
       if (!apiKey) throw new ApiError('missing_credentials', 'Connect your account before capturing a stream.');
       if (active) throw new ApiError('busy', 'One Product request is already active. Wait for it to finish.');
       active = true;
       try {
-        const result = await captureWebSocket({ endpoint: descriptor.endpoint, apiKey, args, signal, expiresAt }, { WebSocketImpl });
+        const result = await captureWebSocket({ endpoint: descriptor.endpoint, apiKey, args, signal, expiresAt }, { WebSocketImpl, includeHedgeTools });
         result.frames = publicProductData(result.frames);
         return result;
       } finally { active = false; }
