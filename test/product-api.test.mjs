@@ -31,9 +31,9 @@ function argsFor(operation) {
   return args;
 }
 
-test('all 75 public operations are separately described and execute one fixed method/path request', async () => {
-  assert.equal(operationDescriptors.length, 75);
-  assert.equal(new Set(operationDescriptors.map((item) => item.name)).size, 75);
+test('all 82 public operations are separately described and execute one fixed method/path request', async () => {
+  assert.equal(operationDescriptors.length, 82);
+  assert.equal(new Set(operationDescriptors.map((item) => item.name)).size, 82);
   assert.equal(operationDescriptors.filter((item) => item.name.includes('discover') || item.name.includes('query_product')).length, 0);
   for (const operation of catalog.operations) {
     const tool = descriptor(operation.id);
@@ -57,7 +57,7 @@ test('all 75 public operations are separately described and execute one fixed me
 });
 
 test('compatibility aliases map to canonical tools; all retired operations stay excluded', () => {
-  assert.equal(compatibilityAliases.length, 47);
+  assert.equal(compatibilityAliases.length, 54);
   assert.equal(retiredOperations.length, 12);
   for (const alias of compatibilityAliases) assert.ok(descriptor(alias.operationId), alias.path);
   for (const retired of retiredOperations) {
@@ -150,7 +150,45 @@ test('failure propagates after exactly one request, without automatic retry', as
 
 test('static catalog and coverage reproduce from the reviewed public source', () => {
   const output = execFileSync(process.execPath, ['scripts/generate-product-operations.mjs', '--check'], { cwd: new URL('..', import.meta.url), encoding: 'utf8' });
-  assert.equal(JSON.parse(output).canonical_operations, 75);
+  assert.equal(JSON.parse(output).canonical_operations, 82);
+});
+
+test('odds sample, consensus, and dislocations operations enforce strict bounds and defaults', () => {
+  const sampleReq = buildProductRequest('v2GetOddsSample', {});
+  assert.equal(sampleReq.path, '/api/v2/odds/sample');
+  assert.deepEqual(sampleReq.query, {});
+
+  const dislocReq = buildProductRequest('v2GetDislocationsBySportAndDate', {
+    path: { sportID: 4, date: '2026-12-06' },
+  });
+  assert.equal(dislocReq.path, '/api/v2/sports/4/odds/dislocations/2026-12-06');
+  assert.equal(dislocReq.query.venue_type, 'exchange');
+  assert.equal(dislocReq.query.min_edge_bps, 50);
+  assert.equal(dislocReq.query.min_liquidity_usd, 100);
+  assert.equal(dislocReq.query.sort, 'edge');
+  assert.equal(dislocReq.query.devig, 'power');
+
+  assert.throws(() => buildProductRequest('v2GetDislocationsBySportAndDate', {
+    path: { sportID: 4, date: '2026-12-06' },
+    query: { venue_type: 'invalid' },
+  }));
+  assert.throws(() => buildProductRequest('v2GetDislocationsBySportAndDate', {
+    path: { sportID: 4, date: '2026-12-06' },
+    query: { sort: 'invalid' },
+  }));
+  assert.throws(() => buildProductRequest('v2GetDislocations', {
+    query: { event_id: 'evt-1', min_edge_bps: -1 },
+  }));
+  assert.throws(() => buildProductRequest('v2GetDislocations', {
+    query: { event_id: 'evt-1', affiliate_ids: '19,27' },
+  }));
+  assert.equal(
+    buildProductRequest('v2GetConsensusByEvent', {
+      path: { eventID: 'evt-1' },
+      query: { devig: 'shin', min_books: 5 },
+    }).query.devig,
+    'shin',
+  );
 });
 
 test('reviewable tool JSON schemas expose permitted enums, public defaults, strict objects and dates', () => {
