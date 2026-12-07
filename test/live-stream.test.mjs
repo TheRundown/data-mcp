@@ -346,3 +346,44 @@ test('sub-sequence gaps are explicit; global sequence is never used as a gap/rep
   assert(result.gaps.includes('sub_sequence_gap:p'));
   assert.deepEqual(result.frames.map((frame) => frame.sequence), [500, 2]);
 });
+
+test('dislocations channel is exposed on public v2 schema, defaults to snapshot:true, and captures atomic deltas + resync', async (t) => {
+  const sub = subscription('d1', 'dislocations', {
+    sport_ids: [4],
+    date: '2026-12-07',
+    offset: 360,
+    venue_type: 'exchange',
+    min_edge_bps: 50,
+    min_liquidity_usd: 100,
+    devig: 'power',
+    limit: 100,
+  });
+  assert.equal(publicLiveStreamSchemas.v2.safeParse({ subscriptions: [sub] }).success, true);
+  assert.equal(liveStreamSchemas.v2.safeParse({ subscriptions: [sub] }).success, true);
+
+  const deps = await fixture(t, (peer) => {
+    peer.on('message', (raw) => {
+      const msg = JSON.parse(raw.toString('utf8'));
+      if (msg.action === 'subscribe' && msg.channel === 'dislocations') {
+        assert.equal(msg.params.offset, '360');
+        peer.send(JSON.stringify({ type: 'subscribed', id: 'd1', sequence: 1 }));
+        peer.send(JSON.stringify({ type: 'snapshot', id: 'd1', sequence: 2, channel: 'dislocations', snapshot_type: 'dislocations', data: { meta: { source: 'memory', count: 1 }, dislocations: [{ dislocation_id: 'e1:3:0:3:9:235.5:29:a', opposing_leg: { side: 'b' } }] } }));
+        peer.send(JSON.stringify({ type: 'snapshot_complete', id: 'd1', sequence: 3, channel: 'dislocations' }));
+        peer.send(JSON.stringify({ type: 'delta', id: 'd1', sequence: 4, sub_sequence: 1, data: { meta: { type: 'dislocation', version: 'v2', event: 'update' }, data: { dislocation_id: 'e1:3:0:3:9:235.5:29:a', dislocation: { opposing_leg: { side: 'b' } } } } }));
+      } else if (msg.action === 'resync' && msg.id === 'd1') {
+        peer.send(JSON.stringify({ type: 'snapshot', id: 'd1', sequence: 5, channel: 'dislocations', snapshot_type: 'dislocations', data: { meta: { source: 'memory', count: 1 }, dislocations: [] } }));
+        peer.send(JSON.stringify({ type: 'snapshot_complete', id: 'd1', sequence: 6, channel: 'dislocations' }));
+        peer.send(JSON.stringify({ type: 'resync_ack', id: 'd1', sequence: 7 }));
+      }
+    });
+  });
+  const result = await captureWebSocket({
+    endpoint: 'v2',
+    apiKey,
+    args: { subscriptions: [sub], actions: [{ action: 'resync', id: 'd1' }], duration_ms: 40 },
+  }, { ...deps, includeHedgeTools: false });
+  assert.equal(result.incomplete, false);
+  assert.deepEqual(result.snapshot_complete, ['d1']);
+  assert.deepEqual(result.resync_ack, ['d1']);
+  assert.equal(result.frames.filter((f) => f.type === 'delta').length, 1);
+});
