@@ -94,8 +94,8 @@ test('smoke scope supports explicit dated sport and an opt-in scoped futures req
 
 test('smoke tool contract requires exactly the reviewed unique tool names in any order', () => {
   const expected = TOOL_NAMES;
-  assert.equal(expected.length, 80);
-  assert.equal(ALL_TOOL_NAMES.length, 85);
+  assert.equal(expected.length, 87);
+  assert.equal(ALL_TOOL_NAMES.length, 92);
   assert.equal(HIDDEN_HEDGE_TOOLS.length, 5);
   for (const name of HIDDEN_HEDGE_TOOLS) {
     assert.equal(expected.includes(name), false);
@@ -999,7 +999,7 @@ test('public discovery hides hedge tools and hedge channel schema while preservi
   }, async (client) => {
     const { tools } = await client.listTools();
     const names = tools.map((tool) => tool.name);
-    assert.equal(names.length, 80);
+    assert.equal(names.length, 87);
     for (const curated of ['list_sports', 'list_affiliates', 'list_markets', 'list_events', 'get_main_lines', 'list_futures']) {
       assert.equal(names.includes(curated), true, curated);
     }

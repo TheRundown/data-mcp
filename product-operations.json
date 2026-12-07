@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "de31236d6aaf27d3c61be9c9816d31cd892f1405721f0ab59ce34c2644a7a34b",
+  "source_sha256": "6f12101ddbffca34317cdb2127c4ccec5a180b7cf055859c8a1fa035c4ae0c7d",
   "fixed_origin": "https://therundown.io",
   "affiliate_exclusions": [
     27
@@ -4814,6 +4814,1281 @@
       }
     },
     {
+      "id": "v2GetOddsSample",
+      "name": "v2GetOddsSample",
+      "method": "GET",
+      "path": "/api/v2/odds/sample",
+      "title": "Get a fixed V2 odds showcase sample",
+      "description": "Get a fixed V2 odds showcase sample Returns a static, marked single-event V2 odds showcase for schema and coverage evaluation. Requires an API key, returns X-Datapoints: 0, consumes zero data points, and remains reachable when Free keys hit daily or monthly caps. Static fixture; must not be polled. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "parameters": [],
+      "body": null,
+      "body_required": false,
+      "public_contract_source": "published_docs_openapi",
+      "published_docs_spec": true,
+      "existing_mcp_tools": [],
+      "baseline_actions": null,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "annotation_justifications": {
+        "readOnlyHint": "Reads public customer Product data or calculates from existing prices; does not change account or place wagers.",
+        "destructiveHint": "No delete/update/write or wager submission.",
+        "openWorldHint": "Queries current real-world sports events and prices from the fixed TheRundown Product API."
+      }
+    },
+    {
+      "id": "v2GetConsensus",
+      "name": "v2GetConsensus",
+      "method": "GET",
+      "path": "/api/v2/odds/consensus",
+      "title": "Get fair-value consensus",
+      "description": "Get fair-value consensus Get de-vigged fair-value sportsbook consensus and exchange-price cross-checks for prematch two-way markets on an event. Exchanges never vote in the sportsbook core. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "parameters": [
+        {
+          "name": "odds_format",
+          "in": "query",
+          "required": false,
+          "description": "Odds representation for REST prices (american, decimal, fractional, probability).",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "american",
+              "decimal",
+              "fractional",
+              "probability"
+            ],
+            "default": "american",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "event_id",
+          "in": "query",
+          "required": true,
+          "description": "Canonical V2 event identifier.",
+          "schema": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9-]+$"
+          }
+        },
+        {
+          "name": "market_id",
+          "in": "query",
+          "required": false,
+          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "period_id",
+          "in": "query",
+          "required": false,
+          "description": "Period ID; defaults to 0 (full game). Live periods are rejected.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "line",
+          "in": "query",
+          "required": false,
+          "description": "Exact stored line string to match.",
+          "schema": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+          }
+        },
+        {
+          "name": "include_alternates",
+          "in": "query",
+          "required": false,
+          "description": "Consider alternate/extended lines when no exact line is specified.",
+          "schema": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        {
+          "name": "affiliate_ids",
+          "in": "query",
+          "required": false,
+          "description": "Comma-separated positive affiliate IDs intersected with allowed books.",
+          "schema": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "csv": {
+              "type": "integer",
+              "maxItems": 10,
+              "minimum": 1,
+              "maximum": 2147483647,
+              "unique": true,
+              "excludedValues": [
+                27
+              ],
+              "zeroSentinelOnly": false
+            }
+          }
+        },
+        {
+          "name": "devig",
+          "in": "query",
+          "required": false,
+          "description": "Margin-removal method for fair-value sportsbook consensus.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "power",
+              "multiplicative",
+              "shin",
+              "curve"
+            ],
+            "default": "power",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "min_books",
+          "in": "query",
+          "required": false,
+          "description": "Minimum independent sportsbooks required for consensus (3..20).",
+          "schema": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 20,
+            "default": 3
+          }
+        },
+        {
+          "name": "include_books",
+          "in": "query",
+          "required": false,
+          "description": "Include contributing and excluded sportsbook diagnostics.",
+          "schema": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        {
+          "name": "include_exchanges",
+          "in": "query",
+          "required": false,
+          "description": "Include exchange-price cross-checks; exchanges never vote in the sportsbook core.",
+          "schema": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      ],
+      "body": null,
+      "body_required": false,
+      "public_contract_source": "published_docs_openapi",
+      "published_docs_spec": true,
+      "existing_mcp_tools": [],
+      "baseline_actions": null,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "annotation_justifications": {
+        "readOnlyHint": "Reads public customer Product data or calculates from existing prices; does not change account or place wagers.",
+        "destructiveHint": "No delete/update/write or wager submission.",
+        "openWorldHint": "Queries current real-world sports events and prices from the fixed TheRundown Product API."
+      }
+    },
+    {
+      "id": "v2GetConsensusByEvent",
+      "name": "v2GetConsensusByEvent",
+      "method": "GET",
+      "path": "/api/v2/events/{eventID}/odds/consensus",
+      "title": "Get event fair-value consensus",
+      "description": "Get event fair-value consensus Path-parameter variant of fair-value sportsbook consensus and exchange cross-checks for prematch two-way markets on one event. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "parameters": [
+        {
+          "name": "eventID",
+          "in": "path",
+          "required": true,
+          "description": "Canonical V2 event identifier.",
+          "schema": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9-]+$"
+          }
+        },
+        {
+          "name": "odds_format",
+          "in": "query",
+          "required": false,
+          "description": "Odds representation for REST prices (american, decimal, fractional, probability).",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "american",
+              "decimal",
+              "fractional",
+              "probability"
+            ],
+            "default": "american",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "market_id",
+          "in": "query",
+          "required": false,
+          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "period_id",
+          "in": "query",
+          "required": false,
+          "description": "Period ID; defaults to 0 (full game). Live periods are rejected.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "line",
+          "in": "query",
+          "required": false,
+          "description": "Exact stored line string to match.",
+          "schema": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+          }
+        },
+        {
+          "name": "include_alternates",
+          "in": "query",
+          "required": false,
+          "description": "Consider alternate/extended lines when no exact line is specified.",
+          "schema": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        {
+          "name": "affiliate_ids",
+          "in": "query",
+          "required": false,
+          "description": "Comma-separated positive affiliate IDs intersected with allowed books.",
+          "schema": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "csv": {
+              "type": "integer",
+              "maxItems": 10,
+              "minimum": 1,
+              "maximum": 2147483647,
+              "unique": true,
+              "excludedValues": [
+                27
+              ],
+              "zeroSentinelOnly": false
+            }
+          }
+        },
+        {
+          "name": "devig",
+          "in": "query",
+          "required": false,
+          "description": "Margin-removal method for fair-value sportsbook consensus.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "power",
+              "multiplicative",
+              "shin",
+              "curve"
+            ],
+            "default": "power",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "min_books",
+          "in": "query",
+          "required": false,
+          "description": "Minimum independent sportsbooks required for consensus (3..20).",
+          "schema": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 20,
+            "default": 3
+          }
+        },
+        {
+          "name": "include_books",
+          "in": "query",
+          "required": false,
+          "description": "Include contributing and excluded sportsbook diagnostics.",
+          "schema": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        {
+          "name": "include_exchanges",
+          "in": "query",
+          "required": false,
+          "description": "Include exchange-price cross-checks; exchanges never vote in the sportsbook core.",
+          "schema": {
+            "type": "boolean",
+            "default": true
+          }
+        }
+      ],
+      "body": null,
+      "body_required": false,
+      "public_contract_source": "published_docs_openapi",
+      "published_docs_spec": true,
+      "existing_mcp_tools": [],
+      "baseline_actions": null,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "annotation_justifications": {
+        "readOnlyHint": "Reads public customer Product data or calculates from existing prices; does not change account or place wagers.",
+        "destructiveHint": "No delete/update/write or wager submission.",
+        "openWorldHint": "Queries current real-world sports events and prices from the fixed TheRundown Product API."
+      }
+    },
+    {
+      "id": "v2GetConsensusBySportAndDate",
+      "name": "v2GetConsensusBySportAndDate",
+      "method": "GET",
+      "path": "/api/v2/sports/{sportID}/odds/consensus/{date}",
+      "title": "Get fair-value consensus by sport and date",
+      "description": "Get fair-value consensus by sport and date Get de-vigged fair-value sportsbook consensus and exchange cross-checks across a prematch sport/date slate. Exchanges never vote in the sportsbook core. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "parameters": [
+        {
+          "name": "sportID",
+          "in": "path",
+          "required": true,
+          "description": "Numeric TheRundown sport or league identifier.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "date",
+          "in": "path",
+          "required": true,
+          "description": "Target date in YYYY-MM-DD format.",
+          "schema": {
+            "type": "string",
+            "format": "date",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "offset",
+          "in": "query",
+          "required": false,
+          "description": "Timezone offset in minutes from UTC (-840..840).",
+          "schema": {
+            "type": "integer",
+            "minimum": -840,
+            "maximum": 840,
+            "default": 0
+          }
+        },
+        {
+          "name": "odds_format",
+          "in": "query",
+          "required": false,
+          "description": "Odds representation for REST prices (american, decimal, fractional, probability).",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "american",
+              "decimal",
+              "fractional",
+              "probability"
+            ],
+            "default": "american",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "market_id",
+          "in": "query",
+          "required": false,
+          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "period_id",
+          "in": "query",
+          "required": false,
+          "description": "Period ID; defaults to 0 (full game). Live periods are rejected.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "line",
+          "in": "query",
+          "required": false,
+          "description": "Exact stored line string to match.",
+          "schema": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+          }
+        },
+        {
+          "name": "include_alternates",
+          "in": "query",
+          "required": false,
+          "description": "Consider alternate/extended lines when no exact line is specified.",
+          "schema": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        {
+          "name": "affiliate_ids",
+          "in": "query",
+          "required": false,
+          "description": "Comma-separated positive affiliate IDs intersected with allowed books.",
+          "schema": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "csv": {
+              "type": "integer",
+              "maxItems": 10,
+              "minimum": 1,
+              "maximum": 2147483647,
+              "unique": true,
+              "excludedValues": [
+                27
+              ],
+              "zeroSentinelOnly": false
+            }
+          }
+        },
+        {
+          "name": "devig",
+          "in": "query",
+          "required": false,
+          "description": "Margin-removal method for fair-value sportsbook consensus.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "power",
+              "multiplicative",
+              "shin",
+              "curve"
+            ],
+            "default": "power",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "min_books",
+          "in": "query",
+          "required": false,
+          "description": "Minimum independent sportsbooks required for consensus (3..20).",
+          "schema": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 20,
+            "default": 3
+          }
+        },
+        {
+          "name": "include_books",
+          "in": "query",
+          "required": false,
+          "description": "Include contributing and excluded sportsbook diagnostics.",
+          "schema": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        {
+          "name": "include_exchanges",
+          "in": "query",
+          "required": false,
+          "description": "Include exchange-price cross-checks; exchanges never vote in the sportsbook core.",
+          "schema": {
+            "type": "boolean",
+            "default": true
+          }
+        },
+        {
+          "name": "sample_limit",
+          "in": "query",
+          "required": false,
+          "description": "Raw candidate read cap (1..20000).",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20000,
+            "default": 10000
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Maximum rows to return (1..1000).",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 250
+          }
+        }
+      ],
+      "body": null,
+      "body_required": false,
+      "public_contract_source": "published_docs_openapi",
+      "published_docs_spec": true,
+      "existing_mcp_tools": [],
+      "baseline_actions": null,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "annotation_justifications": {
+        "readOnlyHint": "Reads public customer Product data or calculates from existing prices; does not change account or place wagers.",
+        "destructiveHint": "No delete/update/write or wager submission.",
+        "openWorldHint": "Queries current real-world sports events and prices from the fixed TheRundown Product API."
+      }
+    },
+    {
+      "id": "v2GetDislocations",
+      "name": "v2GetDislocations",
+      "method": "GET",
+      "path": "/api/v2/odds/dislocations",
+      "title": "Get cross-venue dislocations",
+      "description": "Get cross-venue dislocations Scan a single event for ranked positive-edge price dislocations where prediction exchanges or retail sportsbooks quote richer than de-vigged fair-value sportsbook consensus. Exchanges never vote in the sportsbook core. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "parameters": [
+        {
+          "name": "odds_format",
+          "in": "query",
+          "required": false,
+          "description": "Odds representation for REST prices (american, decimal, fractional, probability).",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "american",
+              "decimal",
+              "fractional",
+              "probability"
+            ],
+            "default": "american",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "event_id",
+          "in": "query",
+          "required": true,
+          "description": "Canonical V2 event identifier.",
+          "schema": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9-]+$"
+          }
+        },
+        {
+          "name": "market_id",
+          "in": "query",
+          "required": false,
+          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "period_id",
+          "in": "query",
+          "required": false,
+          "description": "Period ID; defaults to 0 (full game). Live periods are rejected.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "line",
+          "in": "query",
+          "required": false,
+          "description": "Exact stored line string to match.",
+          "schema": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+          }
+        },
+        {
+          "name": "include_alternates",
+          "in": "query",
+          "required": false,
+          "description": "Consider alternate/extended lines when no exact line is specified.",
+          "schema": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        {
+          "name": "affiliate_ids",
+          "in": "query",
+          "required": false,
+          "description": "Comma-separated positive affiliate IDs intersected with allowed books.",
+          "schema": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "csv": {
+              "type": "integer",
+              "maxItems": 10,
+              "minimum": 1,
+              "maximum": 2147483647,
+              "unique": true,
+              "excludedValues": [
+                27
+              ],
+              "zeroSentinelOnly": false
+            }
+          }
+        },
+        {
+          "name": "venue_type",
+          "in": "query",
+          "required": false,
+          "description": "Target venue class to score against sportsbook fair consensus.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "exchange",
+              "sportsbook",
+              "all"
+            ],
+            "default": "exchange",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "min_edge_bps",
+          "in": "query",
+          "required": false,
+          "description": "Minimum positive probability dislocation in basis points.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "default": 50
+          }
+        },
+        {
+          "name": "min_liquidity_usd",
+          "in": "query",
+          "required": false,
+          "description": "Minimum top-of-book USD liquidity for exchange quotes.",
+          "schema": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000,
+            "default": 100
+          }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "description": "Ranking order for returned dislocations (edge, ev, or profit).",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "edge",
+              "ev",
+              "profit"
+            ],
+            "default": "edge",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "devig",
+          "in": "query",
+          "required": false,
+          "description": "Margin-removal method for fair-value sportsbook consensus.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "power",
+              "multiplicative",
+              "shin",
+              "curve"
+            ],
+            "default": "power",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "min_books",
+          "in": "query",
+          "required": false,
+          "description": "Minimum independent sportsbooks required for consensus (3..20).",
+          "schema": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 20,
+            "default": 3
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Maximum rows to return (1..1000).",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 250
+          }
+        }
+      ],
+      "body": null,
+      "body_required": false,
+      "public_contract_source": "published_docs_openapi",
+      "published_docs_spec": true,
+      "existing_mcp_tools": [],
+      "baseline_actions": null,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "annotation_justifications": {
+        "readOnlyHint": "Reads public customer Product data or calculates from existing prices; does not change account or place wagers.",
+        "destructiveHint": "No delete/update/write or wager submission.",
+        "openWorldHint": "Queries current real-world sports events and prices from the fixed TheRundown Product API."
+      }
+    },
+    {
+      "id": "v2GetEventDislocations",
+      "name": "v2GetEventDislocations",
+      "method": "GET",
+      "path": "/api/v2/events/{eventID}/odds/dislocations",
+      "title": "Get event cross-venue dislocations",
+      "description": "Get event cross-venue dislocations Path-parameter variant scanning one event for ranked positive-edge cross-venue and retail sportsbook dislocations versus fair-value sportsbook consensus. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "parameters": [
+        {
+          "name": "eventID",
+          "in": "path",
+          "required": true,
+          "description": "Canonical V2 event identifier.",
+          "schema": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "pattern": "^[A-Za-z0-9-]+$"
+          }
+        },
+        {
+          "name": "odds_format",
+          "in": "query",
+          "required": false,
+          "description": "Odds representation for REST prices (american, decimal, fractional, probability).",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "american",
+              "decimal",
+              "fractional",
+              "probability"
+            ],
+            "default": "american",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "market_id",
+          "in": "query",
+          "required": false,
+          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "period_id",
+          "in": "query",
+          "required": false,
+          "description": "Period ID; defaults to 0 (full game). Live periods are rejected.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "line",
+          "in": "query",
+          "required": false,
+          "description": "Exact stored line string to match.",
+          "schema": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+          }
+        },
+        {
+          "name": "include_alternates",
+          "in": "query",
+          "required": false,
+          "description": "Consider alternate/extended lines when no exact line is specified.",
+          "schema": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        {
+          "name": "affiliate_ids",
+          "in": "query",
+          "required": false,
+          "description": "Comma-separated positive affiliate IDs intersected with allowed books.",
+          "schema": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "csv": {
+              "type": "integer",
+              "maxItems": 10,
+              "minimum": 1,
+              "maximum": 2147483647,
+              "unique": true,
+              "excludedValues": [
+                27
+              ],
+              "zeroSentinelOnly": false
+            }
+          }
+        },
+        {
+          "name": "venue_type",
+          "in": "query",
+          "required": false,
+          "description": "Target venue class to score against sportsbook fair consensus.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "exchange",
+              "sportsbook",
+              "all"
+            ],
+            "default": "exchange",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "min_edge_bps",
+          "in": "query",
+          "required": false,
+          "description": "Minimum positive probability dislocation in basis points.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "default": 50
+          }
+        },
+        {
+          "name": "min_liquidity_usd",
+          "in": "query",
+          "required": false,
+          "description": "Minimum top-of-book USD liquidity for exchange quotes.",
+          "schema": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000,
+            "default": 100
+          }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "description": "Ranking order for returned dislocations (edge, ev, or profit).",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "edge",
+              "ev",
+              "profit"
+            ],
+            "default": "edge",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "devig",
+          "in": "query",
+          "required": false,
+          "description": "Margin-removal method for fair-value sportsbook consensus.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "power",
+              "multiplicative",
+              "shin",
+              "curve"
+            ],
+            "default": "power",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "min_books",
+          "in": "query",
+          "required": false,
+          "description": "Minimum independent sportsbooks required for consensus (3..20).",
+          "schema": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 20,
+            "default": 3
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Maximum rows to return (1..1000).",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 250
+          }
+        }
+      ],
+      "body": null,
+      "body_required": false,
+      "public_contract_source": "published_docs_openapi",
+      "published_docs_spec": true,
+      "existing_mcp_tools": [],
+      "baseline_actions": null,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "annotation_justifications": {
+        "readOnlyHint": "Reads public customer Product data or calculates from existing prices; does not change account or place wagers.",
+        "destructiveHint": "No delete/update/write or wager submission.",
+        "openWorldHint": "Queries current real-world sports events and prices from the fixed TheRundown Product API."
+      }
+    },
+    {
+      "id": "v2GetDislocationsBySportAndDate",
+      "name": "v2GetDislocationsBySportAndDate",
+      "method": "GET",
+      "path": "/api/v2/sports/{sportID}/odds/dislocations/{date}",
+      "title": "Get cross-venue dislocations by sport and date",
+      "description": "Get cross-venue dislocations by sport and date Scan a prematch sport/date slate for ranked positive-edge dislocations across prediction exchanges and/or retail sportsbooks versus de-vigged fair-value sportsbook consensus, with top-of-book USD liquidity and EV/Kelly metrics. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "parameters": [
+        {
+          "name": "sportID",
+          "in": "path",
+          "required": true,
+          "description": "Numeric TheRundown sport or league identifier.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "date",
+          "in": "path",
+          "required": true,
+          "description": "Target date in YYYY-MM-DD format.",
+          "schema": {
+            "type": "string",
+            "format": "date",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "offset",
+          "in": "query",
+          "required": false,
+          "description": "Timezone offset in minutes from UTC (-840..840).",
+          "schema": {
+            "type": "integer",
+            "minimum": -840,
+            "maximum": 840,
+            "default": 0
+          }
+        },
+        {
+          "name": "odds_format",
+          "in": "query",
+          "required": false,
+          "description": "Odds representation for REST prices (american, decimal, fractional, probability).",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "american",
+              "decimal",
+              "fractional",
+              "probability"
+            ],
+            "default": "american",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "market_id",
+          "in": "query",
+          "required": false,
+          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "default": 1,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "period_id",
+          "in": "query",
+          "required": false,
+          "description": "Period ID; defaults to 0 (full game). Live periods are rejected.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "default": 0,
+            "maximum": 2147483647
+          }
+        },
+        {
+          "name": "line",
+          "in": "query",
+          "required": false,
+          "description": "Exact stored line string to match.",
+          "schema": {
+            "type": "string",
+            "maxLength": 32,
+            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+          }
+        },
+        {
+          "name": "include_alternates",
+          "in": "query",
+          "required": false,
+          "description": "Consider alternate/extended lines when no exact line is specified.",
+          "schema": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        {
+          "name": "affiliate_ids",
+          "in": "query",
+          "required": false,
+          "description": "Comma-separated positive affiliate IDs intersected with allowed books.",
+          "schema": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "csv": {
+              "type": "integer",
+              "maxItems": 10,
+              "minimum": 1,
+              "maximum": 2147483647,
+              "unique": true,
+              "excludedValues": [
+                27
+              ],
+              "zeroSentinelOnly": false
+            }
+          }
+        },
+        {
+          "name": "venue_type",
+          "in": "query",
+          "required": false,
+          "description": "Target venue class to score against sportsbook fair consensus.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "exchange",
+              "sportsbook",
+              "all"
+            ],
+            "default": "exchange",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "min_edge_bps",
+          "in": "query",
+          "required": false,
+          "description": "Minimum positive probability dislocation in basis points.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "default": 50
+          }
+        },
+        {
+          "name": "min_liquidity_usd",
+          "in": "query",
+          "required": false,
+          "description": "Minimum top-of-book USD liquidity for exchange quotes.",
+          "schema": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000,
+            "default": 100
+          }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "description": "Ranking order for returned dislocations (edge, ev, or profit).",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "edge",
+              "ev",
+              "profit"
+            ],
+            "default": "edge",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "devig",
+          "in": "query",
+          "required": false,
+          "description": "Margin-removal method for fair-value sportsbook consensus.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "power",
+              "multiplicative",
+              "shin",
+              "curve"
+            ],
+            "default": "power",
+            "maxLength": 256
+          }
+        },
+        {
+          "name": "min_books",
+          "in": "query",
+          "required": false,
+          "description": "Minimum independent sportsbooks required for consensus (3..20).",
+          "schema": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 20,
+            "default": 3
+          }
+        },
+        {
+          "name": "sample_limit",
+          "in": "query",
+          "required": false,
+          "description": "Raw candidate read cap (1..20000).",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 20000,
+            "default": 10000
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Maximum rows to return (1..1000).",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 250
+          }
+        }
+      ],
+      "body": null,
+      "body_required": false,
+      "public_contract_source": "published_docs_openapi",
+      "published_docs_spec": true,
+      "existing_mcp_tools": [],
+      "baseline_actions": null,
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "openWorldHint": true
+      },
+      "annotation_justifications": {
+        "readOnlyHint": "Reads public customer Product data or calculates from existing prices; does not change account or place wagers.",
+        "destructiveHint": "No delete/update/write or wager submission.",
+        "openWorldHint": "Queries current real-world sports events and prices from the fixed TheRundown Product API."
+      }
+    },
+    {
       "id": "v2GetParlayBook",
       "name": "v2GetParlayBook",
       "method": "POST",
@@ -6695,6 +7970,41 @@
       "method": "POST",
       "path": "/api/v1/v2/parlays/best-book",
       "operationId": "v2GetBestParlayBook"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v2/odds/sample",
+      "operationId": "v2GetOddsSample"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v2/odds/consensus",
+      "operationId": "v2GetConsensus"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v2/events/{eventID}/odds/consensus",
+      "operationId": "v2GetConsensusByEvent"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v2/sports/{sportID}/odds/consensus/{date}",
+      "operationId": "v2GetConsensusBySportAndDate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v2/odds/dislocations",
+      "operationId": "v2GetDislocations"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v2/events/{eventID}/odds/dislocations",
+      "operationId": "v2GetEventDislocations"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v2/sports/{sportID}/odds/dislocations/{date}",
+      "operationId": "v2GetDislocationsBySportAndDate"
     }
   ],
   "retired_operations": [

@@ -2,7 +2,7 @@
 
 Source coverage is not a claim of deployment or directory approval. A live check on 2026-11-27 found version 0.4.0 with 85 tools on the hosted endpoint, under the same names this source registers. The 2026-10-03 proof that found version 0.3.0 with six tools is historical. A private ChatGPT connection is incomplete delivery.
 
-Version 0.4.0 registers 80 public tools by default: six convenience tools, 71 public REST operations and three real WebSocket captures (five additional hedge tools remain implemented in source behind an opt-in server flag and are hidden from the public catalog). Private/admin, internal push/assistant and account mutation routes are excluded. Aff27 OFF; #11832 HOLD (experimental propposev excluded).
+Version 0.4.0 source tree registers 87 public tools by default: six convenience tools, 78 public REST operations and three real WebSocket captures (five additional hedge tools remain implemented in source behind an opt-in server flag and are hidden from the public catalog). Private/admin, internal push/assistant and account mutation routes are excluded. Aff27 OFF; #11832 HOLD (experimental propposev excluded).
 
 ## REST operations
 
@@ -56,6 +56,13 @@ Version 0.4.0 registers 80 public tools by default: six convenience tools, 71 pu
 | `v2GetBestOdds` | GET | `/api/v2/odds/best-line` | No |
 | `v2GetSteamers` | GET | `/api/v2/odds/steamers` | No |
 | `v2GetOutliers` | GET | `/api/v2/odds/outliers` | No |
+| `v2GetOddsSample` | GET | `/api/v2/odds/sample` | No |
+| `v2GetConsensus` | GET | `/api/v2/odds/consensus` | No |
+| `v2GetConsensusByEvent` | GET | `/api/v2/events/{eventID}/odds/consensus` | No |
+| `v2GetConsensusBySportAndDate` | GET | `/api/v2/sports/{sportID}/odds/consensus/{date}` | No |
+| `v2GetDislocations` | GET | `/api/v2/odds/dislocations` | No |
+| `v2GetEventDislocations` | GET | `/api/v2/events/{eventID}/odds/dislocations` | No |
+| `v2GetDislocationsBySportAndDate` | GET | `/api/v2/sports/{sportID}/odds/dislocations/{date}` | No |
 | `v2GetParlayBook` | POST | `/api/v2/odds/parlay-book` | No |
 | `v2GetBestParlayBook` | POST | `/api/v2/parlays/best-book` | No |
 | `v1GetEventByID` | GET | `/api/v1/events/{eventId}` | No |
@@ -135,6 +142,13 @@ The audited sources, generated catalog and counts are in product-operation-sourc
 | `/api/v1/v2/odds/outliers` | `v2GetOutliers` |
 | `/api/v1/v2/odds/parlay-book` | `v2GetParlayBook` |
 | `/api/v1/v2/parlays/best-book` | `v2GetBestParlayBook` |
+| `/api/v1/v2/odds/sample` | `v2GetOddsSample` |
+| `/api/v1/v2/odds/consensus` | `v2GetConsensus` |
+| `/api/v1/v2/events/{eventID}/odds/consensus` | `v2GetConsensusByEvent` |
+| `/api/v1/v2/sports/{sportID}/odds/consensus/{date}` | `v2GetConsensusBySportAndDate` |
+| `/api/v1/v2/odds/dislocations` | `v2GetDislocations` |
+| `/api/v1/v2/events/{eventID}/odds/dislocations` | `v2GetEventDislocations` |
+| `/api/v1/v2/sports/{sportID}/odds/dislocations/{date}` | `v2GetDislocationsBySportAndDate` |
 
 Aliases use the same customer handlers and are represented by the canonical operation tool. They are not hidden executable operations.
 

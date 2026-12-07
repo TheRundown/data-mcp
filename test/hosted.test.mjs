@@ -1225,7 +1225,7 @@ test('hosted endpoints hide the five hedge tools by default across key, anonymou
     ]) {
       assert.equal(resp.status, 200);
       const { tools } = (await resp.json()).result;
-      assert.equal(tools.length, 80);
+      assert.equal(tools.length, 87);
       const names = tools.map((tool) => tool.name);
       for (const hidden of HIDDEN_HEDGE_TOOLS) assert.equal(names.includes(hidden), false, hidden);
       for (const curated of ['list_sports', 'list_affiliates', 'list_markets', 'list_events', 'get_main_lines', 'list_futures']) {
