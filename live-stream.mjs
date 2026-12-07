@@ -27,13 +27,14 @@ const marketFilters = z.strictObject({ ...common, ...price });
 const hedgeFilters = z.strictObject(hedge);
 const resume = z.strictObject({ plays: z.record(eventId, z.number().int().positive().max(4294967295)).refine((value) => Object.keys(value).length >= 1 && Object.keys(value).length <= 5) });
 const commonParams = {
-  ...common, ...price, date: date.optional(), offset: z.number().int().min(-840).max(840).optional(), snapshot: z.boolean().optional(), participant_ids: ids(12).optional(), participant_type: z.enum(['TYPE_TEAM', 'TYPE_PLAYER', 'TYPE_RESULT']).optional(), hide_no_markets: z.boolean().optional(), event_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), exclude_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), limit: z.number().int().min(1).max(500).optional(), before_sequence: z.number().int().positive().max(4294967295).optional(), after_sequence: z.number().int().positive().max(4294967295).optional(), resume: resume.optional(),
+  ...common, ...price, date: date.optional(), offset: z.number().int().min(-840).max(840).optional(), snapshot: z.boolean().optional(), participant_ids: ids(12).optional(), participant_type: z.enum(['TYPE_TEAM', 'TYPE_PLAYER', 'TYPE_RESULT']).optional(), hide_no_markets: z.boolean().optional(), event_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), exclude_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), limit: z.number().int().min(1).max(1000).optional(), before_sequence: z.number().int().positive().max(4294967295).optional(), after_sequence: z.number().int().positive().max(4294967295).optional(), resume: resume.optional(),
+  period_ids: v1Ids(12).optional(), venue_type: z.enum(['exchange', 'sportsbook', 'all']).optional(), min_edge_bps: z.number().int().min(0).max(10000).optional(), min_liquidity_usd: z.number().min(0).max(100000000).optional(), devig: z.enum(['power', 'multiplicative', 'shin', 'curve']).optional(), min_books: z.number().int().min(3).max(20).optional(), include_alternates: z.boolean().optional(), sort: z.enum(['edge', 'ev', 'profit']).optional(),
 };
 const params = z.strictObject({ ...commonParams, ...hedge });
 const publicParams = z.strictObject(commonParams);
 const subscriptionId = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/);
-const subscription = z.strictObject({ id: subscriptionId, channel: z.enum(['markets', 'scores', 'plays', 'stats', 'live', 'live_game_state', 'game_state', 'futures', 'hedge']), params });
-const publicSubscription = z.strictObject({ id: subscriptionId, channel: z.enum(['markets', 'scores', 'plays', 'stats', 'live', 'live_game_state', 'game_state', 'futures']), params: publicParams });
+const subscription = z.strictObject({ id: subscriptionId, channel: z.enum(['markets', 'scores', 'plays', 'stats', 'live', 'live_game_state', 'game_state', 'futures', 'dislocations', 'hedge']), params });
+const publicSubscription = z.strictObject({ id: subscriptionId, channel: z.enum(['markets', 'scores', 'plays', 'stats', 'live', 'live_game_state', 'game_state', 'futures', 'dislocations']), params: publicParams });
 const action = z.strictObject({ action: z.enum(['snapshot', 'resync', 'usage', 'unsubscribe']), id: subscriptionId.optional(), params: params.optional() });
 const publicAction = z.strictObject({ action: z.enum(['snapshot', 'resync', 'usage', 'unsubscribe']), id: subscriptionId.optional(), params: publicParams.optional() });
 
@@ -67,6 +68,7 @@ function validateSubscription({ channel, params: p }, add) {
   const filterKeys = {
     markets: ['sport_ids', 'event_ids', 'market_ids', 'affiliate_ids', 'main_line', 'snapshot', 'date', 'offset', 'participant_ids', 'participant_type', 'hide_no_markets', 'event_status', 'exclude_status'],
     futures: ['sport_ids', 'event_ids', 'market_ids', 'affiliate_ids', 'main_line', 'snapshot'],
+    dislocations: ['sport_ids', 'event_ids', 'date', 'offset', 'market_ids', 'period_ids', 'affiliate_ids', 'venue_type', 'min_edge_bps', 'min_liquidity_usd', 'devig', 'min_books', 'include_alternates', 'sort', 'limit', 'snapshot'],
     scores: ['sport_ids', 'event_ids', 'snapshot', 'date', 'offset', 'event_status', 'exclude_status'],
     plays: ['sport_ids', 'event_ids', 'snapshot', 'limit', 'before_sequence', 'after_sequence', 'resume'],
     stats: ['sport_ids', 'event_ids'],
@@ -79,7 +81,8 @@ function validateSubscription({ channel, params: p }, add) {
   const priced = ['markets', 'futures'].includes(channel);
   if (priced && (!p.market_ids?.length || !p.affiliate_ids?.length)) add('Price subscriptions require market_ids and affiliate_ids.');
   if (channel === 'hedge' && (!p.event_ids?.length || !p.affiliate_ids?.length)) add('Hedge subscriptions require event_ids and affiliate_ids.');
-  if (!priced && channel !== 'hedge' && (p.market_ids || p.affiliate_ids || p.main_line !== undefined)) add('This channel does not support market/book filters.');
+  if (!priced && channel !== 'hedge' && channel !== 'dislocations' && (p.market_ids || p.affiliate_ids || p.main_line !== undefined)) add('This channel does not support market/book filters.');
+  if (channel !== 'dislocations' && p.limit !== undefined && p.limit > 500) add('Limit cannot exceed 500 on this channel.');
   if (channel !== 'hedge' && ['sources', 'min_percent', 'include_live', 'include_links'].some((key) => p[key] !== undefined)) add('Hedge options require the hedge channel.');
   if (channel === 'hedge' && (p.sport_ids || p.market_ids || p.main_line !== undefined)) add('Hedge supports event and affiliate scope, not sport or market filters.');
   if (p.before_sequence && p.after_sequence) add('before_sequence and after_sequence are mutually exclusive.');
@@ -92,7 +95,7 @@ function validateSubscription({ channel, params: p }, add) {
     else if (channel === 'plays' && !p.event_ids?.length) add('Play snapshots require event_ids.');
     else if (channel === 'futures') {
       if (!p.sport_ids?.length || p.date || (p.event_ids?.length && p.sport_ids.length !== 1)) add('Futures snapshots require sport_ids, no date, and one sport for event scope.');
-    } else if (!p.event_ids?.length && !(p.sport_ids?.length && p.date)) add('Snapshots require event_ids or sport_ids plus date.');
+    } else if (channel !== 'dislocations' && !p.event_ids?.length && !(p.sport_ids?.length && p.date)) add('Snapshots require event_ids or sport_ids plus date.');
   }
 }
 
@@ -170,7 +173,7 @@ export async function captureWebSocket({ endpoint, apiKey, args, signal, expires
   const snapshotComplete = new Set();
   const resumeComplete = Object.create(null);
   const acked = new Set();
-  const requestedSnapshots = new Set((args.subscriptions ?? []).filter((sub) => sub.params.snapshot).map((sub) => sub.id));
+  const requestedSnapshots = new Set((args.subscriptions ?? []).filter((sub) => sub.params.snapshot || (sub.channel === 'dislocations' && sub.params.snapshot !== false)).map((sub) => sub.id));
   const pendingSnapshots = new Map([...requestedSnapshots].map((id) => [id, 1]));
   const pendingResyncs = new Map();
   const pendingUnsubscribes = new Map();

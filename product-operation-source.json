@@ -3240,22 +3240,20 @@
           "name": "market_id",
           "in": "query",
           "required": false,
-          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected.",
+          "description": "Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way); live markets are rejected.",
           "schema": {
             "type": "integer",
-            "minimum": 1,
-            "default": 1
+            "minimum": 1
           }
         },
         {
           "name": "period_id",
           "in": "query",
           "required": false,
-          "description": "Period ID; defaults to 0 (full game). Live periods are rejected.",
+          "description": "Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods are rejected.",
           "schema": {
             "type": "integer",
-            "minimum": 0,
-            "default": 0
+            "minimum": 0
           }
         },
         {
@@ -3378,22 +3376,20 @@
           "name": "market_id",
           "in": "query",
           "required": false,
-          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected.",
+          "description": "Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way); live markets are rejected.",
           "schema": {
             "type": "integer",
-            "minimum": 1,
-            "default": 1
+            "minimum": 1
           }
         },
         {
           "name": "period_id",
           "in": "query",
           "required": false,
-          "description": "Period ID; defaults to 0 (full game). Live periods are rejected.",
+          "description": "Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods are rejected.",
           "schema": {
             "type": "integer",
-            "minimum": 0,
-            "default": 0
+            "minimum": 0
           }
         },
         {
@@ -3539,22 +3535,20 @@
           "name": "market_id",
           "in": "query",
           "required": false,
-          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected.",
+          "description": "Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way); live markets are rejected.",
           "schema": {
             "type": "integer",
-            "minimum": 1,
-            "default": 1
+            "minimum": 1
           }
         },
         {
           "name": "period_id",
           "in": "query",
           "required": false,
-          "description": "Period ID; defaults to 0 (full game). Live periods are rejected.",
+          "description": "Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods are rejected.",
           "schema": {
             "type": "integer",
-            "minimum": 0,
-            "default": 0
+            "minimum": 0
           }
         },
         {
@@ -3670,7 +3664,7 @@
       "method": "GET",
       "path": "/api/v2/odds/dislocations",
       "summary": "Get cross-venue dislocations",
-      "description": "Scan a single event for ranked positive-edge price dislocations where prediction exchanges or retail sportsbooks quote richer than de-vigged fair-value sportsbook consensus. Exchanges never vote in the sportsbook core. Requires Ultra+ API access.",
+      "description": "Scan a single event for ranked positive-edge price dislocations where prediction exchanges (Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook) or retail sportsbooks quote richer than de-vigged fair-value sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way). Omit market_id/period_id to scan all prematch markets and non-live periods from memory. Exchanges never vote in the sportsbook core. Requires Ultra+ API access.",
       "parameters": [
         {
           "name": "odds_format",
@@ -3701,22 +3695,20 @@
           "name": "market_id",
           "in": "query",
           "required": false,
-          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected.",
+          "description": "Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way); live markets are rejected.",
           "schema": {
             "type": "integer",
-            "minimum": 1,
-            "default": 1
+            "minimum": 1
           }
         },
         {
           "name": "period_id",
           "in": "query",
           "required": false,
-          "description": "Period ID; defaults to 0 (full game). Live periods are rejected.",
+          "description": "Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods are rejected.",
           "schema": {
             "type": "integer",
-            "minimum": 0,
-            "default": 0
+            "minimum": 0
           }
         },
         {
@@ -3854,7 +3846,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/odds/dislocations",
       "summary": "Get event cross-venue dislocations",
-      "description": "Path-parameter variant scanning one event for ranked positive-edge cross-venue and retail sportsbook dislocations versus fair-value sportsbook consensus. Requires Ultra+ API access.",
+      "description": "Path-parameter variant scanning one event for ranked positive-edge cross-venue and retail sportsbook dislocations versus fair-value sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way). Omit market_id/period_id to scan all prematch markets and non-live periods from memory. Requires Ultra+ API access.",
       "parameters": [
         {
           "name": "eventID",
@@ -3885,22 +3877,20 @@
           "name": "market_id",
           "in": "query",
           "required": false,
-          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected.",
+          "description": "Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way); live markets are rejected.",
           "schema": {
             "type": "integer",
-            "minimum": 1,
-            "default": 1
+            "minimum": 1
           }
         },
         {
           "name": "period_id",
           "in": "query",
           "required": false,
-          "description": "Period ID; defaults to 0 (full game). Live periods are rejected.",
+          "description": "Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods are rejected.",
           "schema": {
             "type": "integer",
-            "minimum": 0,
-            "default": 0
+            "minimum": 0
           }
         },
         {
@@ -4038,7 +4028,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/odds/dislocations/{date}",
       "summary": "Get cross-venue dislocations by sport and date",
-      "description": "Scan a prematch sport/date slate for ranked positive-edge dislocations across prediction exchanges and/or retail sportsbooks versus de-vigged fair-value sportsbook consensus, with top-of-book USD liquidity and EV/Kelly metrics. Requires Ultra+ API access.",
+      "description": "Scan a prematch sport/date slate for ranked positive-edge dislocations across prediction exchanges (Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook) and/or retail sportsbooks versus de-vigged fair-value sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way), with top-of-book USD liquidity and EV/Kelly metrics. Omit market_id/period_id to scan all prematch markets and non-live periods from memory. Requires Ultra+ API access.",
       "parameters": [
         {
           "name": "sportID",
@@ -4092,22 +4082,20 @@
           "name": "market_id",
           "in": "query",
           "required": false,
-          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); live markets are rejected.",
+          "description": "Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way); live markets are rejected.",
           "schema": {
             "type": "integer",
-            "minimum": 1,
-            "default": 1
+            "minimum": 1
           }
         },
         {
           "name": "period_id",
           "in": "query",
           "required": false,
-          "description": "Period ID; defaults to 0 (full game). Live periods are rejected.",
+          "description": "Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods are rejected.",
           "schema": {
             "type": "integer",
-            "minimum": 0,
-            "default": 0
+            "minimum": 0
           }
         },
         {
