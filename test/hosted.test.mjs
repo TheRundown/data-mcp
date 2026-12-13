@@ -52,16 +52,12 @@ async function hosted(fetchImpl, { allocatePort = freePort, ...options } = {}) {
   }
 }
 
-async function post(origin, { key = KEY_A, authorization, path = '/mcp', body = REQUEST, headers = {} } = {}) {
+function post(origin, { key = KEY_A, authorization, headers, ...options } = {}) {
   const credential = authorization === undefined ? { 'X-TheRundown-Key': key } : { Authorization: authorization };
-  return fetch(`${origin}${path}`, {
-    method: 'POST',
-    headers: { accept: 'application/json, text/event-stream', 'content-type': 'application/json', ...credential, ...headers },
-    body: typeof body === 'string' ? body : JSON.stringify(body),
-  });
+  return postJson(origin, { ...options, headers: { ...credential, ...headers } });
 }
 
-async function postAnonymous(origin, { path = '/mcp', body = REQUEST, headers = {} } = {}) {
+async function postJson(origin, { path = '/mcp', body = REQUEST, headers = {} } = {}) {
   return fetch(`${origin}${path}`, {
     method: 'POST',
     headers: { accept: 'application/json, text/event-stream', 'content-type': 'application/json', ...headers },
@@ -108,24 +104,16 @@ function unfinishedRequest(origin, key) {
   return { req, finished };
 }
 
-async function clientFor(origin, key) {
-  const transport = new StreamableHTTPClientTransport(new URL(`${origin}/mcp`), {
-    requestInit: { headers: { 'X-TheRundown-Key': key } },
-  });
+async function withClient(origin, callback, key) {
+  const options = key === undefined ? {} : { requestInit: { headers: { 'X-TheRundown-Key': key } } };
+  const transport = new StreamableHTTPClientTransport(new URL(`${origin}/mcp`), options);
   const client = new Client({ name: 'hosted-integration-test', version: '1.0.0' }, { capabilities: {} });
-  await client.connect(transport);
-  return { client, transport };
-}
-
-async function anonymousClientFor(origin) {
-  const transport = new StreamableHTTPClientTransport(new URL(`${origin}/mcp`));
-  const client = new Client({ name: 'anonymous-hosted-test', version: '1.0.0' }, { capabilities: {} });
-  await client.connect(transport);
-  return { client, transport };
-}
-
-async function closeClient(connection) {
-  await Promise.allSettled([connection.client.close(), connection.transport.close()]);
+  try {
+    await client.connect(transport);
+    await callback(client);
+  } finally {
+    await Promise.allSettled([client.close(), transport.close()]);
+  }
 }
 
 function callSports() {
@@ -165,19 +153,16 @@ test('actual Streamable HTTP client inherits the full reviewed tool set and the 
     sports: [{ sport_id: 3, sport_name: `upstream-${options.headers['X-TheRundown-Key']}` }],
   }));
   try {
-    const connection = await clientFor(service.origin, KEY_A);
-    try {
-      const listed = await connection.client.listTools();
+    await withClient(service.origin, async (client) => {
+      const listed = await client.listTools();
       assert.deepEqual(listed.tools.map(({ name }) => name), TOOL_NAMES);
-      const resources = await connection.client.listResources();
+      const resources = await client.listResources();
       assert.equal(resources.resources.some((item) => item.uri === 'therundown://brief'), true);
-      const result = await connection.client.callTool({ name: 'list_sports', arguments: {} });
+      const result = await client.callTool({ name: 'list_sports', arguments: {} });
       const text = result.content.find((item) => item.type === 'text').text;
       assert.equal(text.includes(KEY_A), false);
       assert.equal(text.includes('[REDACTED]'), true);
-    } finally {
-      await closeClient(connection);
-    }
+    }, KEY_A);
     const initialized = await post(service.origin);
     assert.equal(initialized.headers.get('cache-control'), 'no-store');
   } finally {
@@ -198,26 +183,23 @@ test('anonymous discovery permits only public metadata and never calls the Produ
     for (const body of [REQUEST, toolsList, resourcesList, briefRead, {
       jsonrpc: '2.0', method: 'notifications/initialized', params: {},
     }]) {
-      const result = await postAnonymous(service.origin, { body });
+      const result = await postJson(service.origin, { body });
       assert.ok([200, 202].includes(result.status), `expected metadata request to succeed, got ${result.status}`);
     }
-    const connection = await anonymousClientFor(service.origin);
-    try {
-      assert.deepEqual(connection.client.getServerVersion(), { name: 'therundown-data', version: '0.4.0' });
-      assert.equal((await connection.client.listTools()).tools.length, TOOL_NAMES.length);
-      assert.equal((await connection.client.listResources()).resources[0].uri, 'therundown://brief');
-      assert.equal((await connection.client.readResource({ uri: 'therundown://brief' })).contents[0].mimeType, 'text/markdown');
-    } finally {
-      await closeClient(connection);
-    }
-    assert.equal((await postAnonymous(service.origin, { body: callSports() })).status, 401);
-    assert.equal((await postAnonymous(service.origin, {
+    await withClient(service.origin, async (client) => {
+      assert.deepEqual(client.getServerVersion(), { name: 'therundown-data', version: '0.4.0' });
+      assert.equal((await client.listTools()).tools.length, TOOL_NAMES.length);
+      assert.equal((await client.listResources()).resources[0].uri, 'therundown://brief');
+      assert.equal((await client.readResource({ uri: 'therundown://brief' })).contents[0].mimeType, 'text/markdown');
+    });
+    assert.equal((await postJson(service.origin, { body: callSports() })).status, 401);
+    assert.equal((await postJson(service.origin, {
       body: { jsonrpc: '2.0', id: 5, method: 'resources/read', params: { uri: 'therundown://other' } },
     })).status, 401);
-    assert.equal((await postAnonymous(service.origin, {
+    assert.equal((await postJson(service.origin, {
       body: { jsonrpc: '2.0', id: 6, method: 'ping', params: {} },
     })).status, 200);
-    assert.equal((await postAnonymous(service.origin, {
+    assert.equal((await postJson(service.origin, {
       body: REQUEST, headers: { Authorization: 'Basic synthetic' },
     })).status, 401);
     assert.equal(reads, 0);
@@ -426,13 +408,13 @@ test('unfinished authenticated and anonymous bodies hold capacity until cancella
       try {
         await new Promise((resolve) => setTimeout(resolve, 25));
         assert.equal((await post(service.origin, { key: KEY_B })).status, 429);
-        assert.equal((await postAnonymous(service.origin)).status, 429);
+        assert.equal((await postJson(service.origin)).status, 429);
       } finally {
         stalled.req.destroy();
       }
       let ready = false;
       for (let attempt = 0; attempt < 30; attempt += 1) {
-        const result = await postAnonymous(service.origin);
+        const result = await postJson(service.origin);
         if (result.status === 200) { ready = true; break; }
         assert.equal(result.status, 429);
         await new Promise((resolve) => setTimeout(resolve, 10));
@@ -457,7 +439,7 @@ test('anonymous unfinished bodies share the request deadline without calling the
       new Promise((_, reject) => setTimeout(() => reject(new Error('body deadline exceeded')), 2_000)),
     ]);
     assert.equal(status, 408);
-    assert.equal((await postAnonymous(service.origin)).status, 200);
+    assert.equal((await postJson(service.origin)).status, 200);
     assert.equal(reads, 0);
   } finally {
     stalled.req.destroy();
@@ -603,7 +585,7 @@ function exchangeResponse(body = exchangeBody(), options = {}) {
 }
 
 function oauthPost(origin, { token = OAUTH_TOKEN_A, headers = {}, ...options } = {}) {
-  return postAnonymous(origin, { path: '/oauth/mcp', body: callSports(),
+  return postJson(origin, { path: '/oauth/mcp', body: callSports(),
     ...options, headers: { 'mcp-protocol-version': '2025-11-25',
       ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers } });
 }
@@ -615,7 +597,7 @@ test('OAuth is disabled without its service secret and discovery advertises the 
     assert.equal((await fetch(`${disabled.origin}${OAUTH_METADATA_PATH}`)).status, 404);
     assert.equal((await oauthPost(disabled.origin)).status, 503);
     assert.equal((await oauthPost(disabled.origin, { token: null, body: REQUEST })).status, 503);
-    assert.equal((await postAnonymous(disabled.origin)).status, 200);
+    assert.equal((await postJson(disabled.origin)).status, 200);
     assert.equal(reads, 0);
   } finally { await disabled.close(); }
   assert.throws(() => createHostedServer({ publicOrigin: 'https://mcp.example.com', exchangeSecret: 'two secrets' }), /configuration/);
@@ -695,7 +677,7 @@ test('OAuth initialization challenges missing and invalid tokens and freshly val
       assert.deepEqual(JSON.parse(options.body), { resource: OAUTH_RESOURCE });
     }
     for (const path of ['/', '/mcp']) {
-      const legacy = await postAnonymous(service.origin, { path });
+      const legacy = await postJson(service.origin, { path });
       assert.equal(legacy.status, 200);
       assert.equal((await legacy.json()).result.serverInfo.version, '0.4.0');
     }
@@ -1220,7 +1202,7 @@ test('hosted endpoints hide the five hedge tools by default across key, anonymou
     const listBody = { jsonrpc: '2.0', id: 'list-public', method: 'tools/list', params: {} };
     for (const resp of [
       await post(service.origin, { body: listBody }),
-      await postAnonymous(service.origin, { body: listBody }),
+      await postJson(service.origin, { body: listBody }),
       await oauthPost(service.origin, { token: null, body: listBody }),
     ]) {
       assert.equal(resp.status, 200);

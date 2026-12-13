@@ -8,7 +8,6 @@ import { AjvJsonSchemaValidator } from '@modelcontextprotocol/sdk/validation/ajv
 import { AGENT_BRIEF, ALL_TOOL_NAMES, FIRST_CONVERSATION, HIDDEN_HEDGE_TOOLS, TOOL_NAMES, createDataServer } from '../server.mjs';
 import { getSmokeScope, hasExpectedTools, selectEventId } from '../smoke.mjs';
 
-const NODE22 = process.execPath;
 const EXAMPLE_DIR = fileURLToPath(new URL('..', import.meta.url));
 const KEY = 'offline-test-key-should-never-leak';
 
@@ -30,16 +29,16 @@ function oversizedResponse() {
   return new Response(body, { headers: { 'content-type': 'application/json' } });
 }
 
-async function connected(fetchImpl, options = {}) {
+async function withServer(fetchImpl, callback, options = {}) {
   const server = createDataServer({ apiKey: KEY, fetchImpl, ...options });
   const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
   const client = new Client({ name: 'offline-test-client', version: '1.0.0' }, { capabilities: {} });
-  await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
-  return { client, server, clientTransport, serverTransport };
-}
-
-async function closeConnection(connection) {
-  await Promise.allSettled([connection.client.close(), connection.server.close()]);
+  try {
+    await Promise.all([server.connect(serverTransport), client.connect(clientTransport)]);
+    return await callback(client);
+  } finally {
+    await Promise.allSettled([client.close(), server.close()]);
+  }
 }
 
 function textResult(result) {
@@ -135,15 +134,6 @@ test('smoke leaves the event unset when no summary reports a requested market', 
   ], [1, 2, 3]), null);
 });
 
-async function withServer(fetchImpl, callback, options = {}) {
-  const connection = await connected(fetchImpl, options);
-  try {
-    return await callback(connection.client);
-  } finally {
-    await closeConnection(connection);
-  }
-}
-
 test('SDK discovery lists all tools and preserves usage metadata', async () => {
   let calls = 0;
   await withServer(async (url, options) => {
@@ -166,8 +156,10 @@ test('SDK discovery lists all tools and preserves usage metadata', async () => {
       assert.equal(tool.outputSchema.additionalProperties, false);
       assert.ok(tool.outputSchema.properties.data || tool.outputSchema.properties.frames);
       assert.ok(tool.title?.length > 0);
+      assert.ok(tool.description.length > 40);
       assert.ok(tool.outputSchema.properties.error);
     }
+    for (const tool of tools.tools.slice(0, 6)) assert.match(tool.description.split('. ')[1], /^Do not /);
     const schemaByName = Object.fromEntries(tools.tools.map((tool) => [tool.name, tool.outputSchema]));
     assert.ok(schemaByName.list_sports.properties.data.properties.sports.items.properties.sport_id);
     assert.ok(schemaByName.list_events.properties.data.properties.items.items.properties.event_id);
@@ -196,7 +188,10 @@ test('keyless discovery exposes the brief and tool contracts without an upstream
     const resources = await client.listResources();
     assert.deepEqual(resources.resources.map(({ uri }) => uri), ['therundown://brief']);
     const brief = await client.readResource({ uri: 'therundown://brief' });
+    assert.equal(brief.contents[0].mimeType, 'text/markdown');
     assert.equal(brief.contents[0].text, AGENT_BRIEF);
+    assert.equal(client.getInstructions(), AGENT_BRIEF);
+    assert.ok(AGENT_BRIEF.includes(FIRST_CONVERSATION));
     const result = await client.callTool({ name: 'list_sports', arguments: {} });
     assert.equal(result.isError, true);
     assert.deepEqual(jsonResult(result), {
@@ -817,21 +812,6 @@ test('401, 403, and 429 errors are sanitized while retaining status, usage, and 
   }
 });
 
-test('brief resource and initialize instructions share the first conversation without API requests', async () => {
-  await withServer(async () => { throw new Error('No request expected'); }, async (client) => {
-    const listed = await client.listResources();
-    assert.deepEqual(listed.resources.map(({ uri }) => uri), ['therundown://brief']);
-    const resource = await client.readResource({ uri: 'therundown://brief' });
-    assert.equal(resource.contents[0].mimeType, 'text/markdown');
-    assert.equal(resource.contents[0].text, AGENT_BRIEF);
-    assert.equal(client.getInstructions(), AGENT_BRIEF);
-    assert.ok(AGENT_BRIEF.includes(FIRST_CONVERSATION));
-    const tools = await client.listTools();
-    for (const tool of tools.tools.slice(0, 6)) assert.match(tool.description.split('. ')[1], /^Do not /);
-    for (const tool of tools.tools) assert.ok(tool.description.length > 40);
-  });
-});
-
 test('403 reports only recognized public entitlement details without guessing the current plan', async () => {
   await withServer(async () => response({
     error: 'Futures markets require Ultra plan or higher',
@@ -953,39 +933,28 @@ test('timeout, cancellation, oversized body, and redirects remain bounded and sa
   });
 });
 
-test('stdio initialize and list_tools do not call upstream', async () => {
-  const transport = new StdioClientTransport({
-    command: NODE22,
-    args: ['server.mjs'],
-    cwd: EXAMPLE_DIR,
-    env: { PATH: process.env.PATH, THERUNDOWN_API_KEY: KEY },
-    stderr: 'pipe',
-  });
-  const client = new Client({ name: 'stdio-test-client', version: '1.0.0' }, { capabilities: {} });
-  await client.connect(transport);
-  const tools = await client.listTools();
-  assert.equal(tools.tools.length, TOOL_NAMES.length);
-  assert.equal(transport.pid > 0, true);
-  await client.close();
-});
-
-test('stdio remains available for discovery without a key', async () => {
-  const transport = new StdioClientTransport({
-    command: NODE22,
-    args: ['server.mjs'],
-    cwd: EXAMPLE_DIR,
-    env: { PATH: process.env.PATH },
-    stderr: 'pipe',
-  });
-  const client = new Client({ name: 'stdio-keyless-test-client', version: '1.0.0' }, { capabilities: {} });
-  await client.connect(transport);
-  try {
-    assert.equal((await client.listTools()).tools.length, TOOL_NAMES.length);
-    const result = await client.callTool({ name: 'list_sports', arguments: {} });
-    assert.equal(result.isError, true);
-    assert.match(textResult(result), /missing_credentials/);
-  } finally {
-    await client.close();
+test('stdio advertises the same tools with and without a key', async () => {
+  for (const credentials of [{ THERUNDOWN_API_KEY: KEY }, {}]) {
+    const transport = new StdioClientTransport({
+      command: process.execPath,
+      args: ['server.mjs'],
+      cwd: EXAMPLE_DIR,
+      env: { PATH: process.env.PATH, ...credentials },
+      stderr: 'pipe',
+    });
+    const client = new Client({ name: 'stdio-test-client', version: '1.0.0' }, { capabilities: {} });
+    try {
+      await client.connect(transport);
+      const { tools } = await client.listTools();
+      assert.deepEqual(tools.map(({ name }) => name), TOOL_NAMES);
+      if (!credentials.THERUNDOWN_API_KEY) {
+        const result = await client.callTool({ name: 'list_sports', arguments: {} });
+        assert.equal(result.isError, true);
+        assert.match(textResult(result), /missing_credentials/);
+      }
+    } finally {
+      await client.close();
+    }
   }
 });
 
