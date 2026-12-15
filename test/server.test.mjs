@@ -52,8 +52,9 @@ function jsonResult(result) {
 test('smoke scope defaults to free-tier full-game markets without live markets', () => {
   assert.deepEqual(getSmokeScope({ THERUNDOWN_SMOKE_DATE: '2026-09-06' }), {
     kind: 'dated',
-    sport_id: 3,
+    sport_id: 4,
     date: '2026-09-06',
+    offset: 300,
     affiliate_ids: [19, 23],
     market_ids: [1, 2, 3],
   });
@@ -65,8 +66,9 @@ test('smoke scope adds the explicit live market set only when opted in', () => {
     THERUNDOWN_SMOKE_LIVE: '1',
   }), {
     kind: 'dated',
-    sport_id: 3,
+    sport_id: 4,
     date: '2026-09-06',
+    offset: 300,
     affiliate_ids: [19, 23],
     market_ids: [1, 2, 3, 41, 42, 43],
   });

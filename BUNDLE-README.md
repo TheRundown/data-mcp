@@ -62,7 +62,7 @@ requires an eligible Ultra plan or higher.
 ## First conversation
 
 ```text
-Use TheRundown to list current sports and affiliates. Find MLB (sport 3).
+Use TheRundown to list current sports and affiliates. Find NBA (sport 4).
 For today's US Eastern date and offset 300, list events with market_ids [1,2,3]
 and affiliate_ids [19,23]. Select an event ID from that response and
 call get_main_lines with the same filters.
@@ -94,8 +94,8 @@ HTTP failures include `status`, `plan`, `missing_entitlement`, `required_plan`,
 are not returned. Respect entitlements, delays, billing, and retry guidance.
 
 For a metered verification with a privately configured key, run `npm run smoke`.
-Its default is one dated MLB scope using markets `[1,2,3]` and affiliates
-`[19,23]`. An empty result is inconclusive. See the
+Its default is today's NBA games (US Eastern date) with markets `[1,2,3]` and
+affiliates `[19,23]`. An empty result is inconclusive. See the
 [setup guide](https://docs.therundown.io/data-mcp),
 [OpenAPI contract](https://docs.therundown.io/openapi.yaml), and
 [Build with AI](https://therundown.io/build-with-ai).

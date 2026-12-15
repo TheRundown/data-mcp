@@ -9,12 +9,13 @@ const ROOT = fileURLToPath(new URL('.', import.meta.url));
 const REQUEST_TIMEOUT_MS = 15_000;
 const SMOKE_TIMEOUT_MS = 60_000;
 const FREE_REQUEST_GAP_MS = 1_000;
+const OFFSET = 300; // minutes behind UTC: US Eastern standard time
 
 export const getSmokeScope = (env = process.env) => {
-  const date = env.THERUNDOWN_SMOKE_DATE ?? new Date().toISOString().slice(0, 10);
+  const date = env.THERUNDOWN_SMOKE_DATE ?? new Date(Date.now() - OFFSET * 60_000).toISOString().slice(0, 10);
   const live = env.THERUNDOWN_SMOKE_LIVE ?? '0';
   const futures = env.THERUNDOWN_SMOKE_FUTURES ?? '0';
-  const sportId = Number(env.THERUNDOWN_SMOKE_SPORT_ID ?? '3');
+  const sportId = Number(env.THERUNDOWN_SMOKE_SPORT_ID ?? '4');
   if (!['0', '1'].includes(live) || !['0', '1'].includes(futures)
       || !Number.isInteger(sportId) || sportId < 1 || sportId > 2147483647
       || (live === '1' && futures === '1')) {
@@ -38,6 +39,7 @@ export const getSmokeScope = (env = process.env) => {
     kind: 'dated',
     sport_id: sportId,
     date,
+    offset: OFFSET,
     affiliate_ids: [19, 23],
     market_ids: live === '1' ? [1, 2, 3, 41, 42, 43] : [1, 2, 3],
   };
@@ -146,6 +148,7 @@ async function runSmoke() {
             arguments: {
               sport_id: scope.sport_id,
               date: scope.date,
+              offset: scope.offset,
               market_ids: scope.market_ids,
               affiliate_ids: scope.affiliate_ids,
             },
