@@ -516,7 +516,6 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
     description: 'Rules for scoped requests, price evidence, billing, credentials, and the first conversation.',
     mimeType: 'text/markdown',
   }, async (uri) => ({ contents: [{ uri: uri.href, mimeType: 'text/markdown', text: AGENT_BRIEF }] }));
-  let active = false;
   const oauthTools = [];
   const encodedKey = apiKey ? encodeURIComponent(apiKey) : null;
   const percentEncodingPattern = (value) => new RegExp(value.split(/(%[0-9A-F]{2})/).map((part) => {
@@ -549,50 +548,44 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
     if (!apiKey) {
       throw new ApiError('missing_credentials', 'Configure a Product API key before calling this tool.');
     }
-    if (active) throw new ApiError('busy', 'One API request is already active. Wait for it to finish.');
-    active = true;
-    try {
-      const url = new URL(path.startsWith('/api/') ? `https://therundown.io${path}` : `${API_BASE}${path}`);
-      if (url.origin !== 'https://therundown.io' || !/^\/api\/v[12]\//.test(url.pathname)
-        || url.username || url.password || url.search || url.hash || !['GET', 'POST'].includes(method)) {
-        throw new ApiError('invalid_request', 'Only catalogued public Product operations are supported.');
-      }
-      for (const [key, value] of Object.entries(query)) url.searchParams.set(key, String(value));
-      const response = await fetchImpl(url, {
-        method,
-        headers: { 'X-TheRundown-Key': apiKey, Accept: 'application/json',
-          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
-        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
-        redirect: 'error',
-        signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(signal ? [signal] : []),
-          ...(requestSignal ? [requestSignal] : [])]),
-      });
-      const usage = Object.fromEntries(USAGE_HEADERS
-        .filter((header) => response.headers.has(header))
-        .map((header) => [header, response.headers.get(header)]));
-      if (!response.ok) {
-        const messages = {
-          401: 'The API key was rejected. Check the key configured for this MCP connection.',
-          403: 'The API denied this request. Check key entitlements and access.',
-          404: 'No matching API resource was found. Rediscover the event ID.',
-          409: 'The set of available sportsbooks changed. Load a new snapshot and continue with its cursor and token.',
-          429: 'API usage or rate limit reached. Respect retry_after; do not automatically retry.',
-        };
-        throw new ApiError('upstream_error', messages[response.status] ?? 'The API request failed.', {
-          ...await publicErrorDetails(response, usage),
-          source_url: url.href,
-          retrieved_at: new Date().toISOString(),
-        });
-      }
-      return {
+    const url = new URL(path.startsWith('/api/') ? `https://therundown.io${path}` : `${API_BASE}${path}`);
+    if (url.origin !== 'https://therundown.io' || !/^\/api\/v[12]\//.test(url.pathname)
+      || url.username || url.password || url.search || url.hash || !['GET', 'POST'].includes(method)) {
+      throw new ApiError('invalid_request', 'Only catalogued public Product operations are supported.');
+    }
+    for (const [key, value] of Object.entries(query)) url.searchParams.set(key, String(value));
+    const response = await fetchImpl(url, {
+      method,
+      headers: { 'X-TheRundown-Key': apiKey, Accept: 'application/json',
+        ...(body === undefined ? {} : { 'Content-Type': 'application/json' }) },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      redirect: 'error',
+      signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), ...(signal ? [signal] : []),
+        ...(requestSignal ? [requestSignal] : [])]),
+    });
+    const usage = Object.fromEntries(USAGE_HEADERS
+      .filter((header) => response.headers.has(header))
+      .map((header) => [header, response.headers.get(header)]));
+    if (!response.ok) {
+      const messages = {
+        401: 'The API key was rejected. Check the key configured for this MCP connection.',
+        403: 'The API denied this request. Check key entitlements and access.',
+        404: 'No matching API resource was found. Rediscover the event ID.',
+        409: 'The set of available sportsbooks changed. Load a new snapshot and continue with its cursor and token.',
+        429: 'API usage or rate limit reached. Respect retry_after; do not automatically retry.',
+      };
+      throw new ApiError('upstream_error', messages[response.status] ?? 'The API request failed.', {
+        ...await publicErrorDetails(response, usage),
         source_url: url.href,
         retrieved_at: new Date().toISOString(),
-        usage,
-        data: publicProductData(await readBoundedJson(response)) ?? null,
-      };
-    } finally {
-      active = false;
+      });
     }
+    return {
+      source_url: url.href,
+      retrieved_at: new Date().toISOString(),
+      usage,
+      data: publicProductData(await readBoundedJson(response)) ?? null,
+    };
   }
 
   function tool(name, description, inputSchema, handler, options = {}) {
@@ -799,13 +792,9 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
       : descriptor.description;
     tool(descriptor.name, description, streamSchemas[descriptor.endpoint], async (args, signal) => {
       if (!apiKey) throw new ApiError('missing_credentials', 'Connect your account before capturing a stream.');
-      if (active) throw new ApiError('busy', 'One Product request is already active. Wait for it to finish.');
-      active = true;
-      try {
-        const result = await captureWebSocket({ endpoint: descriptor.endpoint, apiKey, args, signal, expiresAt }, { WebSocketImpl, includeHedgeTools });
-        result.frames = publicProductData(result.frames);
-        return result;
-      } finally { active = false; }
+      const result = await captureWebSocket({ endpoint: descriptor.endpoint, apiKey, args, signal, expiresAt }, { WebSocketImpl, includeHedgeTools });
+      result.frames = publicProductData(result.frames);
+      return result;
     }, { title: descriptor.title, outputSchema: z.object({
       source_url: z.string().url().optional(), started_at: z.string().optional(), finished_at: z.string().optional(),
       duration_ms: z.number().nonnegative().optional(), stop_reason: z.string().optional(),

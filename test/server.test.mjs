@@ -49,6 +49,21 @@ function jsonResult(result) {
   return JSON.parse(textResult(result));
 }
 
+test('calls sent at once all run', async () => {
+  let running = 0;
+  let complete;
+  const bothStarted = new Promise((resolve) => { complete = resolve; });
+  await withServer(async () => {
+    running += 1;
+    if (running === 2) complete();
+    await bothStarted;
+    return response({ sports: [] });
+  }, async (client) => {
+    const results = await Promise.all([1, 2].map(() => client.callTool({ name: 'list_sports', arguments: {} })));
+    assert.deepEqual(results.map((result) => result.isError ?? false), [false, false]);
+  });
+});
+
 test('smoke scope defaults to free-tier full-game markets without live markets', () => {
   assert.deepEqual(getSmokeScope({ THERUNDOWN_SMOKE_DATE: '2026-09-06' }), {
     kind: 'dated',

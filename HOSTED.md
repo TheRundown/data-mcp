@@ -48,11 +48,12 @@ methods and malformed, duplicate, or ambiguous credential headers on every
 method, including requests that send both forms. Anonymous requests for any
 method or resource outside the narrow metadata allowlist return `401`.
 
-Each key has one active HTTP request at a time. The process has a hard cap of
-16 active requests by default, configurable with `THERUNDOWN_MCP_MAX_CONCURRENT`
-up to 64. A full slot returns `429` with `Retry-After: 1`; requests are never
-queued or retried. Request JSON is limited to 64 KiB, upstream work is aborted
-on disconnect or timeout, including an already-open upstream response body, and
+Each key has at most eight active HTTP requests, because agents send several
+tool calls at once. The process has a hard cap of 16 active requests by default,
+configurable with `THERUNDOWN_MCP_MAX_CONCURRENT` up to 64. Past either limit
+the adapter returns `429` with `Retry-After: 1`; requests are never queued or
+retried. Request JSON is limited to 64 KiB, upstream work is aborted on
+disconnect or timeout, including an already-open upstream response body, and
 active slots remain held until that work settles. The active map contains only
 SHA-256 digests and is removed at request cleanup.
 
@@ -69,8 +70,8 @@ up. Credentials and bodies are not logged.
 Product API authentication, entitlements, data-point usage, rate limiting, and
 tool results remain the authority of `createDataServer` and the Product API.
 Discovering tools does not validate a key or establish any entitlement. All
-anonymous discovery requests share one per-process concurrency identity and
-remain subject to the process and request limits above.
+anonymous discovery requests count as one key and remain subject to the process
+and request limits above.
 
 ## OAuth account connection
 
@@ -126,10 +127,10 @@ secret are never sent to Product.
 There is no token or credential cache, queue, automatic retry, or redirect
 following. The request body, exchange, and Product operation share the same
 total request deadline and cancellation handling. Admission limits each bearer
-token to one active request before exchange. After successful exchange, an
-account guard prevents multiple tokens for the same account from performing
-concurrent Product work. Process capacity applies across both authentication
-routes; maps contain only digests and are cleared after upstream work settles.
+token to eight active requests before exchange. After successful exchange, the
+same limit applies to the account across all its tokens. Process capacity applies
+across both authentication routes; the map contains only digests and is cleared
+after upstream work settles.
 
 Exchange `401`, `403`, and `429` failures retain their HTTP status with sanitized
 messages; a bounded numeric `Retry-After` from an exchange `429` is preserved.
