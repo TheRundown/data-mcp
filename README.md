@@ -78,7 +78,7 @@ The original six convenience tools are:
 
 ```text
 Use TheRundown to list current sports and affiliates. Find MLB (sport 3).
-For today's UTC date, list events with market_ids [1,2,3]
+For today's US Eastern date and offset 300, list events with market_ids [1,2,3]
 and affiliate_ids [19,23]. Select an event ID from that response and
 call get_main_lines with the same filters.
 Show the source URL, each book's line value and price updated_at,

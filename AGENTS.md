@@ -4,7 +4,7 @@ This repository is the official source for TheRundown's read-only Data MCP tools
 
 ## Resolve the event first.
 
-Discover sports, markets, and affiliates from the Product API. Resolve the requested sport, participants, UTC date, and timezone before selecting an `event_id` returned by `list_events`. Ask for clarification when the match is ambiguous.
+Discover sports, markets, and affiliates from the Product API. Resolve the requested sport, participants, date, and timezone before selecting an `event_id` returned by `list_events`. Ask for clarification when the match is ambiguous.
 
 ## Every price carries evidence.
 

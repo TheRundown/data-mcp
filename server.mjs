@@ -4,14 +4,14 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { publicProductData } from './public-response.mjs';
-import { captureWebSocket, liveStreamSchemas, publicLiveStreamSchemas, LiveStreamError } from './live-stream.mjs';
+import { captureWebSocket, dateOffset, liveStreamSchemas, publicLiveStreamSchemas, LiveStreamError } from './live-stream.mjs';
 import { operationDescriptors } from './product-api.mjs';
 
 const API_BASE = 'https://therundown.io/api/v2';
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 const MAX_ERROR_BYTES = 64 * 1024;
 export const FIRST_CONVERSATION = `Use TheRundown to list current sports and affiliates. Find MLB (sport 3).
-For today's UTC date, list events with market_ids [1,2,3]
+For today's US Eastern date and offset 300, list events with market_ids [1,2,3]
 and affiliate_ids [19,23]. Select an event ID from that response and
 call get_main_lines with the same filters.
 Show the source URL, each book's line value and price updated_at,
@@ -31,12 +31,12 @@ Preserve participant, period, and per-affiliate main-line identity. Public
 source_id and affiliate_source_ids mappings are preserved by the full Product
 operation tools; the original convenience tools return curated identities.
 
-Resolve an exact event_id with list_events before get_main_lines. Dates default
-to UTC; an offset changes the date boundary. Prematch markets 1/2/3 and live
-markets 41/42/43 are distinct. Dated odds reads use main_line=true,
-hide_closed=true, and include=all_periods. Futures use list_futures and opaque
-cursors. A page is not a complete listing. Empty results describe only the
-returned scope, not overall coverage.
+Resolve an exact event_id with list_events before get_main_lines. A day starts
+at midnight UTC unless offset moves it. For US games send offset 300 with the US
+Eastern date. Prematch markets 1/2/3 and live markets 41/42/43 are distinct.
+Dated odds reads use main_line=true, hide_closed=true, and include=all_periods.
+Futures use list_futures and opaque cursors. A page is not a complete listing.
+Empty results describe only the returned scope, not overall coverage.
 
 Every price quote includes source_url, event ID, market and period, participant,
 affiliate ID, line value, and price updated_at. retrieved_at is the MCP fetch
@@ -660,7 +660,7 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
   tool('list_markets', 'Discover market definitions, or available markets for one sport and date. Do not use definitions as price quotes or combine live with date-based discovery. Catalog sport/live filters use catalog metadata.', {
     sport_id: id.optional(),
     date: calendarDate.optional(),
-    offset: z.number().int().min(-840).max(840).default(0).describe('Date-boundary offset in minutes; used only with date-based discovery.'),
+    offset: dateOffset.default(0),
     live: z.boolean().optional(),
     ...paging,
   }, async (args, signal) => {
@@ -700,8 +700,8 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
 
   tool('list_events', 'Find event IDs and summaries for one sport and date. Do not use this tool for futures or as a price quote; use the returned exact event ID with get_main_lines. Defaults to open main lines for prematch markets 1/2/3 and affiliates 19/23. Each local page refetches a metered snapshot.', {
     sport_id: id,
-    date: calendarDate.describe('Calendar date. Without offset, the day starts at midnight UTC.'),
-    offset: z.number().int().min(-840).max(840).default(0).describe('Date-boundary offset in minutes; default UTC.'),
+    date: calendarDate,
+    offset: dateOffset.default(0),
     ...filters,
     ...paging,
   }, async (args, signal) => {
