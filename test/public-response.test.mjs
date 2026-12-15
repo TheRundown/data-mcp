@@ -7,11 +7,13 @@ test('public payloads preserve source-backed identities and freshness while remo
     source_id: 'public-source', affiliate_source_ids: { 19: 'book-map', 27: 'retired-map' },
     participants: [{ id: 27, source_id: 'public-player', updated_at: '2026-10-03T00:00:00Z',
       provider_id: 'private-provider', accessToken: 'private-token', api_key: 'private-key' }],
+    meta: { affiliate_visibility_token: 'enabled-1', next_cursor: 'page-2' },
     request_id: 'private-trace', client_secret: 'private-secret', internal_context: 'private-context',
   };
   assert.deepEqual(publicProductData(payload), {
     source_id: 'public-source', affiliate_source_ids: { 19: 'book-map' },
     participants: [{ id: 27, source_id: 'public-player', updated_at: '2026-10-03T00:00:00Z' }],
+    meta: { affiliate_visibility_token: 'enabled-1', next_cursor: 'page-2' },
   });
 });
 

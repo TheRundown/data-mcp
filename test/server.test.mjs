@@ -812,6 +812,21 @@ test('401, 403, and 429 errors are sanitized while retaining status, usage, and 
   }
 });
 
+test('an out-of-date visibility token is sent once and answered with what to do next', async () => {
+  const urls = [];
+  await withServer(async (url) => {
+    urls.push(url);
+    return response({ deltas: [], error: 'affiliate visibility changed' }, { status: 409 });
+  }, async (client) => {
+    const value = jsonResult(await client.callTool({ name: 'v2GetMarketsDelta', arguments: {
+      query: { last_id: 5, affiliate_visibility_token: 'enabled-1' },
+    } }));
+    assert.equal(value.status, 409);
+    assert.match(value.message, /Load a new snapshot/);
+    assert.deepEqual(urls.map((url) => url.searchParams.get('affiliate_visibility_token')), ['enabled-1']);
+  });
+});
+
 test('403 reports only recognized public entitlement details without guessing the current plan', async () => {
   await withServer(async () => response({
     error: 'Futures markets require Ultra plan or higher',
