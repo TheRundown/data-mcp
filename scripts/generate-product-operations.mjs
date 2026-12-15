@@ -110,6 +110,17 @@ const coverage = { schema_version: 1, canonical_operations: operations.length,
   existing_mcp_path_patterns: operations.filter((operation) => operation.existing_mcp_tools.length).length,
   baseline_actions_operations: operations.filter((operation) => operation.baseline_actions).length,
   operation_ids: operations.map((operation) => operation.id) };
+// `--gateway <file>` also writes the gateway's mcp_operations.json. The gateway checks OAuth
+// connections against that copy, which has the same operations without their texts.
+const gateway = process.argv.indexOf('--gateway');
+if (gateway !== -1) {
+  await writeFile(process.argv[gateway + 1], JSON.stringify({
+    catalog_sha256: createHash('sha256').update(JSON.stringify(catalog, null, 2) + '\n').digest('hex'),
+    operations: operations.map(({ id, method, path, parameters, body, body_required }) => ({ id, method, path,
+      parameters: parameters.map(({ description, ...parameter }) => parameter), body, body_required })),
+    compatibility_aliases: source.compatibility_aliases,
+  }, null, 2) + '\n');
+}
 for (const [name, value] of [['product-operations.json', catalog], ['product-operation-coverage.json', coverage]]) {
   const text = JSON.stringify(value, null, 2) + '\n';
   const target = new URL(name, base);
