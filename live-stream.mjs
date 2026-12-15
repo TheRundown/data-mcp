@@ -16,6 +16,9 @@ const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const parsed = Date.parse(`${value}T00:00:00Z`);
   return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === value;
 }, 'Use a real calendar date.');
+// Agents guess the sign unless the text gives a value.
+export const dateOffset = z.number().int().min(-840).max(840)
+  .describe('Minutes behind UTC at which the day starts: 300 is midnight US Eastern standard time. For US games send 300 with the US Eastern date. With 0 the day starts at midnight UTC, and US evening games are on the next date.');
 const observe = { duration_ms: z.number().int().min(1).max(5000).default(5000), max_frames: z.number().int().min(1).max(50).default(50) };
 const common = { sport_ids: ids(3).optional(), event_ids: eventIds.optional() };
 const price = { market_ids: ids(12).optional(), affiliate_ids: affiliates.optional(), main_line: z.boolean().optional() };
@@ -27,7 +30,7 @@ const marketFilters = z.strictObject({ ...common, ...price });
 const hedgeFilters = z.strictObject(hedge);
 const resume = z.strictObject({ plays: z.record(eventId, z.number().int().positive().max(4294967295)).refine((value) => Object.keys(value).length >= 1 && Object.keys(value).length <= 5) });
 const commonParams = {
-  ...common, ...price, date: date.optional(), offset: z.number().int().min(-840).max(840).optional(), snapshot: z.boolean().optional(), participant_ids: ids(12).optional(), participant_type: z.enum(['TYPE_TEAM', 'TYPE_PLAYER', 'TYPE_RESULT']).optional(), hide_no_markets: z.boolean().optional(), event_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), exclude_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), limit: z.number().int().min(1).max(1000).optional(), before_sequence: z.number().int().positive().max(4294967295).optional(), after_sequence: z.number().int().positive().max(4294967295).optional(), resume: resume.optional(),
+  ...common, ...price, date: date.optional(), offset: dateOffset.optional(), snapshot: z.boolean().optional(), participant_ids: ids(12).optional(), participant_type: z.enum(['TYPE_TEAM', 'TYPE_PLAYER', 'TYPE_RESULT']).optional(), hide_no_markets: z.boolean().optional(), event_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), exclude_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), limit: z.number().int().min(1).max(1000).optional(), before_sequence: z.number().int().positive().max(4294967295).optional(), after_sequence: z.number().int().positive().max(4294967295).optional(), resume: resume.optional(),
   period_ids: v1Ids(12).optional(), venue_type: z.enum(['exchange', 'sportsbook', 'all']).optional(), min_edge_bps: z.number().int().min(0).max(10000).optional(), min_liquidity_usd: z.number().min(0).max(100000000).optional(), devig: z.enum(['power', 'multiplicative', 'shin', 'curve']).optional(), min_books: z.number().int().min(3).max(20).optional(), include_alternates: z.boolean().optional(), sort: z.enum(['edge', 'ev', 'profit']).optional(),
 };
 const params = z.strictObject({ ...commonParams, ...hedge });
