@@ -77,7 +77,7 @@ The original six convenience tools are:
 ## First conversation
 
 ```text
-Use TheRundown to list current sports and affiliates. Find MLB (sport 3).
+Use TheRundown to list current sports and affiliates. Find NBA (sport 4).
 For today's US Eastern date and offset 300, list events with market_ids [1,2,3]
 and affiliate_ids [19,23]. Select an event ID from that response and
 call get_main_lines with the same filters.
@@ -85,7 +85,7 @@ Show the source URL, each book's line value and price updated_at,
 and the returned usage headers. Explain empty results without inventing odds.
 ```
 
-`npm test` runs offline. To check actual Product API data, privately set `THERUNDOWN_API_KEY` and run `npm run smoke`. The default checks pre-match `[1,2,3]` for MLB and affiliates `[19,23]`. Free includes delayed pre-match odds and excludes live odds, props/alternates, and history; a source catalog row does not grant access to it.
+`npm test` runs offline. To check actual Product API data, privately set `THERUNDOWN_API_KEY` and run `npm run smoke`. The default checks pre-match `[1,2,3]` and affiliates `[19,23]` for the NBA on today's US Eastern date. Free includes delayed pre-match odds and excludes live odds, props/alternates, and history; a source catalog row does not grant access to it.
 
 With an eligible key, `THERUNDOWN_SMOKE_LIVE=1 npm run smoke` also requests live `[41,42,43]`. `THERUNDOWN_SMOKE_DATE=YYYY-MM-DD` and `THERUNDOWN_SMOKE_SPORT_ID` select the dated scope. For a bounded Ultra+ competition check, set `THERUNDOWN_SMOKE_FUTURES=1` and a sport such as `40` (PGA) or `41` (Formula 1); it requests only market `1141` and affiliates `19,23`. The check has a 60-second deadline, verifies the reviewed source tool manifest, and reports its UTC check time, scope, selected event ID, source URLs, usage, and counts. Require `status: "ok"`, the full source tool manifest, and positive event/main-line counts. Empty data is inconclusive and exits 2. These requests are opt-in and metered.
 

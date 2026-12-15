@@ -10,7 +10,7 @@ import { operationDescriptors } from './product-api.mjs';
 const API_BASE = 'https://therundown.io/api/v2';
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
 const MAX_ERROR_BYTES = 64 * 1024;
-export const FIRST_CONVERSATION = `Use TheRundown to list current sports and affiliates. Find MLB (sport 3).
+export const FIRST_CONVERSATION = `Use TheRundown to list current sports and affiliates. Find NBA (sport 4).
 For today's US Eastern date and offset 300, list events with market_ids [1,2,3]
 and affiliate_ids [19,23]. Select an event ID from that response and
 call get_main_lines with the same filters.
