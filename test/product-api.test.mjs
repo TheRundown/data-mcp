@@ -119,6 +119,17 @@ test('full public snapshot switches remain available with bounded pagination', (
   assert.equal(buildProductRequest('v2GetHedgeOpportunities', {}).query.type, '2ways');
 });
 
+test('delta tools send the visibility token, and event history sends the page cursor', () => {
+  const uuid = '11f1f8d4-a6bd-d096-84ae-b05084e3eda1';
+  for (const [id, last_id] of [['v2GetDelta', uuid], ['v2GetMarketsDelta', 5], ['v1GetDelta', uuid], ['v1GetDeltaV2', uuid]]) {
+    const send = (affiliate_visibility_token) => buildProductRequest(id, { query: { last_id, affiliate_visibility_token } });
+    assert.equal(send('enabled-0721f2cd').query.affiliate_visibility_token, 'enabled-0721f2cd', id);
+    assert.throws(() => send(''), id);
+  }
+  const history = { path: { eventID: 'safe' }, query: { cursor: 'next_page-1=' } };
+  assert.equal(buildProductRequest('v2GetMarketHistoryByEvent', history).query.cursor, 'next_page-1=');
+});
+
 test('POST price calculations accept full-game zero period and finite signed/zero lines, reject negative IDs and body injection', () => {
   for (const operationId of ['v2GetParlayBook', 'v2GetBestParlayBook']) {
     for (const line of ['-1.5', '0', '+1.5', '.5']) {

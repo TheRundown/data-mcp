@@ -575,6 +575,7 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
           401: 'The API key was rejected. Check the key configured for this MCP connection.',
           403: 'The API denied this request. Check key entitlements and access.',
           404: 'No matching API resource was found. Rediscover the event ID.',
+          409: 'The set of available sportsbooks changed. Load a new snapshot and continue with its cursor and token.',
           429: 'API usage or rate limit reached. Respect retry_after; do not automatically retry.',
         };
         throw new ApiError('upstream_error', messages[response.status] ?? 'The API request failed.', {

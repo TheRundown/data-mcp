@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "22afbcad992c6894f5e56ef055423a38ec50b32a4550ada1345ffe80ef953de6",
+  "source_sha256": "29b38c131d2acd5baafc9a54cc633d4fd2f6741b9928063db0b9c592230bc9dd",
   "fixed_origin": "https://therundown.io",
   "affiliate_exclusions": [
     27
@@ -19,7 +19,7 @@
       "method": "GET",
       "path": "/api/v2/delta",
       "title": "Get event changes since a delta ID",
-      "description": "Get event changes since a delta ID Returns raw JSON delta payloads for events that changed since `last_id`. Each delta entry is a raw JSON string containing the full event update — the `data` field is a serialized JSON string, not a parsed object.\n\nThe response is wrapped in a `meta` object containing the `delta_last_id` cursor for subsequent polling.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get event changes since a delta ID Returns the changes since `last_id`, one entry per change. Each entry is an object with `meta` and `data`. `meta.type` names what changed, a line (`moneyline`, `spread` or `total`, with live and period variants such as `moneyline_live` or `spread_first_half`) or a `score`. `data` is structured JSON and holds that one change for one event: the current values, a `_delta` field for each value with its change since the previous update, and the identifiers to apply it (`event_id`, plus `line_id` for lines). The field names are V1-style, not V2 market objects. Apply each entry to the event you already hold, and fetch the full event when an entry names an event you do not hold. Send `affiliate_visibility_token` on every poll. After a `409`, take a new cursor and reload the events you hold.\n\nThe response is wrapped in a `meta` object containing the `delta_last_id` cursor for subsequent polling.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "last_id",
@@ -31,6 +31,17 @@
             "maxLength": 36
           },
           "description": "Delta cursor (36-character UUID). Use `00000000-0000-0000-0000-000000000000` for initial fetch, then pass the `delta_last_id` from the previous response."
+        },
+        {
+          "name": "affiliate_visibility_token",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "description": "The `meta.affiliate_visibility_token` from the response that gave you your starting cursor. Send it on every poll. It identifies the set of sportsbooks that were available at that time. Without it, the request still returns changes, but every response sets `meta.reset_required` to `true`. If the set has changed since, the API returns HTTP 409 with no changes. Load a new snapshot and continue with its cursor and token.",
+          "required": false
         },
         {
           "name": "sport_id",
@@ -333,7 +344,7 @@
       "method": "GET",
       "path": "/api/v2/markets/delta",
       "title": "Get market price changes since a given ID",
-      "description": "Get market price changes since a given ID Returns market line price changes (new, updated, closed) since the specified `last_id`. Use for efficient polling.\n\n**Bootstrap flow:** On known zero-delay access, call `GET /api/v2/sports/{sportID}/events/{date}` with the snapshot scope you need. Use its positive whole-integer `meta.delta_last_id` only when that response explicitly reports `X-Data-Delay-Seconds: 0`, then pass it as `last_id`. If the header is positive, absent, or invalid, keep using scoped snapshots; do not substitute `0`.\n\n**Staleness guard:** Cursors older than 30 minutes are rejected with HTTP 400. After a cursor error, take at most one fresh scoped snapshot and resume only when it meets the same zero-delay and valid-cursor conditions. Do not loop bootstrap requests.\n\n**Core live markets:** Event snapshots expand `market_ids=1,2,3` to include in-play IDs. This delta endpoint filters IDs literally, so poll `1,2,3,41,42,43` to receive full-game core updates before and during play. Returned rows retain their actual market IDs.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get market price changes since a given ID Returns market line price changes (new, updated, closed) since the specified `last_id`. Use for efficient polling.\n\n**Bootstrap flow:** On known zero-delay access, call `GET /api/v2/sports/{sportID}/events/{date}` with the snapshot scope you need. Use its positive whole-integer `meta.delta_last_id` only when that response explicitly reports `X-Data-Delay-Seconds: 0`, then pass it as `last_id`. If the header is positive, absent, or invalid, keep using scoped snapshots; do not substitute `0`.\n\n**Cursor age:** The endpoint does not reject a cursor for its age. An older `last_id` pages forward through the changes after it; keep polling while `meta.has_more` is `true`, continuing from each response's `meta.delta_last_id`. A `400` means a missing or malformed parameter, so fix the request instead of re-bootstrapping. If you lose your cursor, take at most one fresh scoped snapshot and resume only when it meets the same zero-delay and valid-cursor conditions. Do not loop bootstrap requests.\n\n**Visibility token:** Send the snapshot's `meta.affiliate_visibility_token` as `affiliate_visibility_token` on every poll. A `409` means the token is out of date: load a new snapshot and continue with its cursor and token.\n\n**Core live markets:** Event snapshots expand `market_ids=1,2,3` to include in-play IDs. This delta endpoint filters IDs literally, so poll `1,2,3,41,42,43` to receive full-game core updates before and during play. Returned rows retain their actual market IDs.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "last_id",
@@ -345,7 +356,18 @@
             "minimum": 1,
             "maximum": 9007199254740991
           },
-          "description": "Return changes with ID greater than this value. On known zero-delay access, obtain a positive whole-integer initial cursor from `meta.delta_last_id` in a scoped v2 events snapshot that explicitly reports `X-Data-Delay-Seconds: 0`. Cursors older than 30 minutes are rejected; do not use `0` as a fallback."
+          "description": "Return changes with ID greater than this value. On known zero-delay access, obtain a positive whole-integer initial cursor from `meta.delta_last_id` in a scoped v2 events snapshot that explicitly reports `X-Data-Delay-Seconds: 0`. Older cursors are not rejected for age; keep polling while `meta.has_more` is `true`. Do not use `0` as a fallback."
+        },
+        {
+          "name": "affiliate_visibility_token",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "description": "The `meta.affiliate_visibility_token` from the response that gave you your starting cursor. Send it on every poll. It identifies the set of sportsbooks that were available at that time. Without it, the request still returns changes, but every response sets `meta.reset_required` to `true`. If the set has changed since, the API returns HTTP 409 with no changes. Load a new snapshot and continue with its cursor and token.",
+          "required": false
         },
         {
           "name": "sport_id",
@@ -3251,7 +3273,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/markets/history",
       "title": "Get market price history for an event",
-      "description": "Get market price history for an event Returns recorded price changes for the requested markets and sportsbooks, subject to your plan's historical-data access. Data can be available before, during, or after an event as prices are recorded. Each response is bounded by the requested limit. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get market price history for an event Returns recorded price changes for the requested markets and sportsbooks, subject to your plan's historical-data access. Data can be available before, during, or after an event as prices are recorded. Each page is bounded by the requested limit. While `meta.has_more` is `true`, older rows are left to read: send the same request again with `cursor` set to `meta.next_cursor`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -3338,6 +3360,17 @@
             "minimum": 1
           },
           "description": "Maximum total rows across all requested markets and sportsbooks. Invalid or out-of-range values use 1000.",
+          "required": false
+        },
+        {
+          "name": "cursor",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1
+          },
+          "description": "Page token. Leave it out for the first page. While `meta.has_more` is `true`, send the same request again with `cursor` set to `meta.next_cursor` to read older rows. The token is opaque, so pass it back unchanged. An invalid token, or one used with a different `main_line` setting, returns HTTP 400.",
           "required": false
         },
         {
@@ -6448,7 +6481,7 @@
       "method": "GET",
       "path": "/api/v1/delta",
       "title": "Get event deltas (V1 format)",
-      "description": "Get event deltas (V1 format) Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get event deltas (V1 format) Returns current V1 event snapshots for events whose data changed after the supplied event-delta cursor. Use it to keep a retained V1 event view current. The cursor must be known and newer than 30 minutes; the all-zero bootstrap cursor is not accepted here. Bootstrap with `/api/v1/deltaV2`, then pass each response's `meta.delta_last_id`. Over-cap results are paged (up to 75 events) with a forward cursor rather than requesting an unbounded backlog. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "last_id",
@@ -6460,6 +6493,17 @@
             "maxLength": 36
           },
           "description": "Delta cursor (36-character UUID)"
+        },
+        {
+          "name": "affiliate_visibility_token",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "description": "The `meta.affiliate_visibility_token` from the response that gave you your starting cursor. Send it on every poll. It identifies the set of sportsbooks that were available at that time. Without it, the request still returns changes, but every response sets `meta.reset_required` to `true`. If the set has changed since, the API returns HTTP 409 with no changes. Load a new snapshot and continue with its cursor and token.",
+          "required": false
         },
         {
           "name": "sport_id",
@@ -6529,7 +6573,7 @@
       "method": "GET",
       "path": "/api/v1/deltaV2",
       "title": "Get event deltas (V2 format via V1 path)",
-      "description": "Get event deltas (V2 format via V1 path) Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get event deltas (V2 format via V1 path) Returns V2-shaped event/score deltas through the V1 compatibility path. This is an event-delta stream, not the integer-cursor market price delta feed. The all-zero cursor returns the current cursor with an empty `deltas` array; subsequently pass each response's `meta.delta_last_id`. Non-bootstrap cursors must be known and newer than 30 minutes. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "last_id",
@@ -6539,6 +6583,17 @@
             "type": "string",
             "maxLength": 256
           }
+        },
+        {
+          "name": "affiliate_visibility_token",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          },
+          "description": "The `meta.affiliate_visibility_token` from the response that gave you your starting cursor. Send it on every poll. It identifies the set of sportsbooks that were available at that time. Without it, the request still returns changes, but every response sets `meta.reset_required` to `true`. If the set has changed since, the API returns HTTP 409 with no changes. Load a new snapshot and continue with its cursor and token.",
+          "required": false
         },
         {
           "name": "sport_id",
