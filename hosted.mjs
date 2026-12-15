@@ -8,6 +8,8 @@ import { exchangeOAuthCredential, OAuthExchangeError, OAUTH_METADATA, OAUTH_META
 const MAX_BODY_BYTES = 64 * 1024;
 const DEFAULT_CONCURRENCY = 16;
 const MAX_CONCURRENCY = 64;
+// An agent sends several tool calls at once. One caller still cannot take every slot.
+const MAX_PER_CALLER = 8;
 const DEFAULT_REQUEST_TIMEOUT_MS = 20_000;
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', '::1', 'localhost']);
 const CREDENTIAL_ALIASES = new Set([
@@ -351,8 +353,18 @@ export function createHostedServer({
   const linkingChallenge = `${oauthChallenge['www-authenticate']}, error="invalid_token", error_description="Connect or reconnect your TheRundown account to continue"`;
 
   let activeTotal = 0;
-  const activeByKey = new Map();
-  const activeByAccount = new Set();
+  const activeByCaller = new Map(); // digest of a key, token or account: its active requests
+  const enter = (digest) => {
+    const count = activeByCaller.get(digest) ?? 0;
+    if (count === MAX_PER_CALLER) return false;
+    activeByCaller.set(digest, count + 1);
+    return true;
+  };
+  const leave = (digest) => {
+    const count = activeByCaller.get(digest) - 1;
+    if (count) activeByCaller.set(digest, count);
+    else activeByCaller.delete(digest);
+  };
 
   const httpServer = createServer(async (req, res) => {
     const origin = req.headers.origin;
@@ -423,12 +435,11 @@ export function createHostedServer({
     const keyDigest = createHash('sha256')
       .update(JSON.stringify([credential ? (isOAuth ? 'oauth' : 'authenticated') : 'anonymous', credential ?? '']))
       .digest('base64url');
-    if (activeTotal >= concurrencyCap || activeByKey.has(keyDigest)) {
+    if (activeTotal >= concurrencyCap || !enter(keyDigest)) {
       jsonError(res, 429, 'Request capacity is busy. Retry after one second.', { 'retry-after': '1' });
       return;
     }
     activeTotal += 1;
-    activeByKey.set(keyDigest, true);
 
     const controller = new AbortController();
     const abort = () => controller.abort();
@@ -480,12 +491,11 @@ export function createHostedServer({
         const resolved = await exchangeOAuthCredential(credential, exchangeSecret, trackedFetch, controller.signal);
         if (controller.signal.aborted) throw Object.assign(new Error('request_aborted'), { code: 'request_aborted' });
         const digest = createHash('sha256').update(resolved.accountId).digest('base64url');
-        if (activeByAccount.has(digest)) {
+        if (!enter(digest)) {
           jsonError(res, 429, 'Request capacity is busy. Retry after one second.', { 'retry-after': '1' });
           return;
         }
         accountDigest = digest;
-        activeByAccount.add(accountDigest);
         apiKey = resolved.apiKey;
         expiresAt = resolved.expiresAt;
       }
@@ -536,8 +546,8 @@ export function createHostedServer({
       await Promise.allSettled([...pendingFetches]);
       clearTimeout(timer);
       req.off('aborted', abort);
-      activeByKey.delete(keyDigest);
-      if (accountDigest) activeByAccount.delete(accountDigest);
+      leave(keyDigest);
+      if (accountDigest) leave(accountDigest);
       activeTotal -= 1;
     }
   });

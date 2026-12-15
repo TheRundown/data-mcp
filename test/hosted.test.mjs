@@ -345,32 +345,29 @@ test('CORS preflight accepts only the configured origin, POST, and known MCP cre
   }
 });
 
-test('same-key concurrent requests return 429 while a different key remains isolated', async () => {
-  let release;
-  const started = new Promise((resolve) => { release = resolve; });
+test('one key runs eight requests at once, and a ninth does not take the place of another key', async () => {
+  let running = 0;
   let complete;
   const hold = new Promise((resolve) => { complete = resolve; });
   const service = await hosted(async (_url, options) => {
     if (options.headers['X-TheRundown-Key'] === KEY_A) {
-      release();
+      running += 1;
       await hold;
     }
     return response({ sports: [] });
-  }, { maxConcurrent: 2 });
+  });
   try {
-    const first = post(service.origin, { body: callSports() });
-    await started;
+    const calls = Array.from({ length: 8 }, () => post(service.origin, { body: callSports() }));
+    while (running < 8) await new Promise((resolve) => setTimeout(resolve, 5));
     const busy = await post(service.origin, { body: callSports() });
     assert.equal(busy.status, 429);
     assert.equal(busy.headers.get('retry-after'), '1');
-    const busyBody = await busy.json();
-    assert.equal(busyBody.error.data.limit_reason, 'mcp_capacity');
-    assert.equal(busyBody.error.data.retry_after, 1);
-    assert.equal(busyBody.error.data.remaining_points, null);
-    assert.equal(busyBody.error.data.plan, null);
+    const { data } = (await busy.json()).error;
+    assert.deepEqual([data.limit_reason, data.retry_after, data.remaining_points, data.plan], ['mcp_capacity', 1, null, null]);
     assert.equal((await post(service.origin, { key: KEY_B, body: callSports() })).status, 200);
     complete();
-    assert.equal((await first).status, 200);
+    for (const call of calls) assert.equal((await call).status, 200);
+    assert.equal((await post(service.origin, { body: callSports() })).status, 200);
   } finally {
     await service.close();
   }
@@ -447,7 +444,7 @@ test('anonymous unfinished bodies share the request deadline without calling the
   }
 });
 
-test('client cancellation aborts upstream work and does not release the key until abort settles', async () => {
+test('client cancellation aborts upstream work and does not release its slot until abort settles', async () => {
   let began;
   const upstreamBegan = new Promise((resolve) => { began = resolve; });
   let aborted;
@@ -463,7 +460,7 @@ test('client cancellation aborts upstream work and does not release the key unti
         setTimeout(() => reject(new DOMException('Aborted', 'AbortError')), 25);
       }, { once: true });
     });
-  }, { requestTimeoutMs: 2_000 });
+  }, { maxConcurrent: 1, requestTimeoutMs: 2_000 });
   try {
     const cancelled = httpRequest(`${service.origin}/mcp`, {
       method: 'POST', headers: {
@@ -524,7 +521,7 @@ test('slow body upload and upstream work share one total request deadline', { ti
   }
 });
 
-test('timeout cancels an open upstream response body and holds the key until cancellation settles', async () => {
+test('timeout cancels an open upstream response body and holds its slot until cancellation settles', async () => {
   let bodyStarted;
   const started = new Promise((resolve) => { bodyStarted = resolve; });
   let bodyCancelled;
@@ -549,7 +546,7 @@ test('timeout cancels an open upstream response body and holds the key until can
         return new Promise((resolve) => setTimeout(resolve, 30));
       },
     }), { headers: { 'content-type': 'application/json' } }));
-  }, { requestTimeoutMs: 20 });
+  }, { maxConcurrent: 1, requestTimeoutMs: 20 });
   try {
     const first = post(service.origin, { body: callSports() });
     await started;
@@ -808,32 +805,30 @@ test('OAuth refuses malformed, oversized, expired, long-lived or incorrectly sco
   } finally { await service.close(); }
 });
 
-test('OAuth limits concurrent tokens and accounts while different accounts stay isolated', async () => {
-  let began;
-  const started = new Promise((resolve) => { began = resolve; });
+test('OAuth counts the requests of one account across its tokens, and other accounts stay isolated', async () => {
   let complete;
   const hold = new Promise((resolve) => { complete = resolve; });
-  let exchangeCount = 0;
-  let productCount = 0;
+  let exchanges = 0;
+  let products = 0;
   const service = await hosted(async (url, options) => {
     if (String(url) === OAUTH_EXCHANGE_URL) {
-      exchangeCount += 1;
+      exchanges += 1;
       return exchangeResponse(exchangeBody({ account_id: options.headers.Authorization.endsWith('other-account') ? ACCOUNT_B : ACCOUNT_A }));
     }
-    productCount += 1;
-    if (productCount === 1) { began(); await hold; }
+    products += 1;
+    if (products <= 8) await hold;
     return response({ sports: [] });
-  }, { exchangeSecret: EXCHANGE_SECRET, maxConcurrent: 3 });
+  }, { exchangeSecret: EXCHANGE_SECRET });
   try {
-    const first = oauthPost(service.origin);
-    await started;
+    const calls = Array.from({ length: 8 }, () => oauthPost(service.origin));
+    while (products < 8) await new Promise((resolve) => setTimeout(resolve, 5));
     assert.equal((await oauthPost(service.origin)).status, 429);
-    assert.equal(exchangeCount, 1, 'same active token should fail before exchange');
+    assert.equal(exchanges, 8, 'a busy token fails before the exchange');
     assert.equal((await oauthPost(service.origin, { token: OAUTH_TOKEN_B })).status, 429);
-    assert.equal(productCount, 1, 'another token for the active account must not reach Product');
+    assert.equal(products, 8, 'another token of the busy account does not reach Product');
     assert.equal((await oauthPost(service.origin, { token: 'other-account' })).status, 200);
     complete();
-    assert.equal((await first).status, 200);
+    for (const call of calls) assert.equal((await call).status, 200);
     assert.equal((await oauthPost(service.origin, { token: OAUTH_TOKEN_B })).status, 200);
   } finally { complete(); await service.close(); }
 });
@@ -889,7 +884,7 @@ test('OAuth exchange response cancellation holds request capacity until the upst
       },
       cancel() { aborted(); return new Promise((resolve) => setTimeout(resolve, 40)); },
     }), { headers: { 'content-type': 'application/json' } });
-  }, { exchangeSecret: EXCHANGE_SECRET, requestTimeoutMs: 30 });
+  }, { exchangeSecret: EXCHANGE_SECRET, maxConcurrent: 1, requestTimeoutMs: 30 });
   try {
     const first = oauthPost(service.origin);
     await started;
@@ -930,7 +925,7 @@ test('OAuth works with the actual Streamable HTTP client and redacts delegated c
   } finally { await Promise.allSettled([client.close(), transport.close()]); await service.close(); }
 });
 
-test('OAuth client disconnect aborts exchange and holds token admission until the fetch settles', async () => {
+test('OAuth client disconnect aborts exchange and holds its slot until the fetch settles', async () => {
   let began;
   const started = new Promise((resolve) => { began = resolve; });
   let aborted;
@@ -947,7 +942,7 @@ test('OAuth client disconnect aborts exchange and holds token admission until th
         setTimeout(() => reject(new DOMException('Cancelled', 'AbortError')), 40);
       }, { once: true });
     });
-  }, { exchangeSecret: EXCHANGE_SECRET });
+  }, { exchangeSecret: EXCHANGE_SECRET, maxConcurrent: 1 });
   const request = httpRequest(`${service.origin}/oauth/mcp`, { method: 'POST', headers: {
     accept: 'application/json, text/event-stream', 'content-type': 'application/json',
     'mcp-protocol-version': '2025-11-25', Authorization: `Bearer ${OAUTH_TOKEN_A}`,
