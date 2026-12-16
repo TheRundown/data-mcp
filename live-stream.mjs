@@ -125,6 +125,13 @@ export class LiveStreamError extends Error {
   }
 }
 
+// An event lists its ID at every sportsbook. Only the entry of 27 is removed there, so that the event is not lost with it.
+const parseFrame = (text) => JSON.parse(text, (name, value) => {
+  if (name === 'affiliate_source_ids' && value && typeof value === 'object') delete value[27];
+  return value;
+});
+
+// Any other 27 drops the whole frame.
 function containsBlockedAffiliate(value, parent = '') {
   if (!value || typeof value !== 'object') return false;
   if (Array.isArray(value)) return value.some((child) => containsBlockedAffiliate(child, parent));
@@ -271,7 +278,7 @@ export async function captureWebSocket({ endpoint, apiKey, args, signal, expires
       const invalid = () => stop('invalid_frame', new LiveStreamError('invalid_response', 503));
       if (isBinary) { invalid(); return; }
       let frame;
-      try { frame = JSON.parse(bytes.toString('utf8')); } catch { invalid(); return; }
+      try { frame = parseFrame(bytes.toString('utf8')); } catch { invalid(); return; }
       if (!frame || typeof frame !== 'object' || Array.isArray(frame) || !boundedStructure(frame)) { invalid(); return; }
       if (containsBlockedAffiliate(frame)) { filteredFrames += 1; gaps.add('blocked_affiliate_filtered'); }
       else {
