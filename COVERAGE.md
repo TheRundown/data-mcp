@@ -89,7 +89,7 @@ Version 0.4.0 source tree registers 87 public tools by default: six convenience 
 
 Each operation has its own strict path/query/body schema. No generic executor, arbitrary URL, method, header or credential input is exposed. The two POST operations only calculate from existing prices; they do not place a wager. Public source mappings are retained; credential/internal fields and retired affiliate data are excluded. Computed multi-leg results with a retired leg are omitted as a whole. Embedded delta JSON preserves its string type after applying the same data boundary.
 
-The audited sources, generated catalog and counts are in product-operation-source.json, product-operations.json and product-operation-coverage.json. Verify reproducibility with `node scripts/generate-product-operations.mjs --check`. Source hashes pin the audited contracts; offline tests do not prove a live account entitlement.
+The audited source is product-operation-source.json, and the catalog generated from it is product-operations.json. Verify reproducibility with `node scripts/generate-product-operations.mjs --check`. Source hashes pin the audited contracts; offline tests do not prove a live account entitlement.
 
 ## Compatibility aliases
 

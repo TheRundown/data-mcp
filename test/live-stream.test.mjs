@@ -1,371 +1,291 @@
 import assert from 'node:assert/strict';
-import { EventEmitter } from 'node:events';
-import test from 'node:test';
+import { EventEmitter, once } from 'node:events';
+import { test } from 'node:test';
 import WebSocket from 'ws';
 import { captureWebSocket, liveStreamSchemas, publicLiveStreamSchemas } from '../live-stream.mjs';
 import { streamServer } from './stream-server.mjs';
 
 const apiKey = 'isolated-product-key';
-const marketArgs = { filters: { event_ids: ['event-test'], market_ids: [1], affiliate_ids: [19] } };
-const subscription = (id = 'p', channel = 'plays', params = { event_ids: ['event-test'] }) => ({ id, channel, params });
+const event_ids = ['evt-1'];
+const book = { event_ids, affiliate_ids: [19] };
+const prices = { ...book, market_ids: [1] };
+const resume = { plays: { 'evt-1': 5 } };
+const plays = (params = { event_ids }) => ({ id: 'p', channel: 'plays', params });
 
-// The clock stands still until nothing more is under way. Then the capture's time is up, unless `quiet` is given.
-function fixture(t, connected, { upgrade, quiet = () => t.mock.timers.tick(5000) } = {}) {
+// Captures from a local server that sends `first` to a new connection and `answer(command)` after a command. The clock
+// stands still until nothing more is under way. Then the capture's time is up, unless `quiet` is given.
+async function capture(t, { endpoint = 'v2_markets', args = { filters: prices }, first = [], answer = () => [],
+  connected = () => {}, upgrade, quiet = () => t.mock.timers.tick(5000), ...options } = {}) {
+  t.mock.timers.reset();
   t.mock.timers.enable({ apis: ['setTimeout'] });
-  return streamServer(t, connected, { upgrade, quiet });
-}
-
-test('strict four endpoint schemas reject arbitrary URL, credentials, unsafe scope, retired affiliate and unsupported replay', () => {
-  assert.deepEqual(Object.keys(liveStreamSchemas).sort(), ['v1', 'v2', 'v2_hedge', 'v2_markets']);
-  for (const args of [
-    { ...marketArgs, url: 'https://other.invalid' },
-    { ...marketArgs, api_key: apiKey },
-    { ...marketArgs, filters: {} },
-    { ...marketArgs, filters: { ...marketArgs.filters, affiliate_ids: [27] } },
-    { ...marketArgs, duration_ms: 5001 },
-    { ...marketArgs, max_frames: 51 },
-  ]) assert.equal(liveStreamSchemas.v2_markets.safeParse(args).success, false);
-  assert.equal(liveStreamSchemas.v1.safeParse({ filters: { sport_ids: [4], affiliate_ids: [19] } }).success, false);
-  assert.equal(liveStreamSchemas.v1.safeParse({ filters: { event_ids: ['event-test'], sport_ids: [0], affiliate_ids: [0] } }).success, true);
-  assert.equal(liveStreamSchemas.v2_markets.safeParse({ ...marketArgs, filters: { ...marketArgs.filters, affiliate_ids: [0] } }).success, false);
-  for (const sub of [
-    subscription('p', 'scores', { event_ids: ['event-test'], market_ids: [1] }),
-    subscription('p', 'plays', { event_ids: ['event-test'], snapshot: true, resume: { plays: { 'event-test': 1 } } }),
-    subscription('p', 'plays', { event_ids: ['other'], resume: { plays: { 'event-test': 1 } } }),
-    subscription('p', 'live', { event_ids: ['event-test'], resume: { plays: { 'event-test': 1 } } }),
-    subscription('p', 'stats', { event_ids: ['event-test'], snapshot: true }),
-    subscription('p', 'plays', { sport_ids: [4], snapshot: true }),
-    subscription('p', 'markets', { event_ids: ['event-test'], market_ids: [1], affiliate_ids: [19], before_sequence: 5 }),
-    subscription('p', 'scores', { event_ids: ['event-test'], limit: 5 }),
-    subscription('p', 'hedge', { event_ids: ['event-test'], affiliate_ids: [19], participant_ids: [1] }),
-  ]) assert.equal(liveStreamSchemas.v2.safeParse({ subscriptions: [sub] }).success, false);
-  assert.equal(liveStreamSchemas.v2.safeParse({ subscriptions: [subscription()], actions: [{ action: 'replay', id: 'p' }] }).success, false);
-  assert.equal(liveStreamSchemas.v2.safeParse({ subscriptions: [subscription()], actions: [{ action: 'snapshot', id: 'other' }] }).success, false);
-});
-
-test('held hedge source is rejected before dedicated or multiplex socket creation', async () => {
-  let calls = 0;
-  class NeverSocket { constructor() { calls += 1; } }
-  const dependencies = { WebSocketImpl: NeverSocket };
-  for (const sources of [['propposev'], ['PrOpPoSeV'], ['sportsbook', 'propposev']]) {
-    const filters = { event_ids: ['event-test'], affiliate_ids: [19], sources };
-    for (const [endpoint, args] of [
-      ['v2_hedge', { filters }],
-      ['v2', { subscriptions: [subscription('h', 'hedge', filters)] }],
-    ]) {
-      assert.equal(liveStreamSchemas[endpoint].safeParse(args).success, false);
-      await assert.rejects(captureWebSocket({ endpoint, apiKey, args }, dependencies), { code: 'invalid_request' });
-    }
-  }
-  const allowed = { event_ids: ['event-test'], affiliate_ids: [19], sources: ['sportsbook'] };
-  assert.equal(liveStreamSchemas.v2_hedge.safeParse({ filters: allowed }).success, true);
-  assert.equal(liveStreamSchemas.v2.safeParse({ subscriptions: [subscription('h', 'hedge', allowed)] }).success, true);
-  assert.deepEqual(Object.keys(publicLiveStreamSchemas).sort(), ['v1', 'v2', 'v2_markets']);
-  assert.equal(publicLiveStreamSchemas.v2.safeParse({ subscriptions: [subscription('h', 'hedge', allowed)] }).success, false);
-  await assert.rejects(captureWebSocket({ endpoint: 'v2_hedge', apiKey, args: { filters: allowed } }, { ...dependencies, includeHedgeTools: false }), { code: 'invalid_request' });
-  await assert.rejects(captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription('h', 'hedge', allowed)] } }, { ...dependencies, includeHedgeTools: false }), { code: 'invalid_request' });
-  assert.equal(calls, 0);
-});
-
-test('missing/expired credential and pre-cancellation make no socket', async () => {
-  let calls = 0;
-  class NeverSocket { constructor() { calls += 1; } }
-  const dependencies = { WebSocketImpl: NeverSocket };
-  for (const options of [{ apiKey: '' }, { apiKey, expiresAt: Date.now() - 1 }, { apiKey, signal: AbortSignal.abort() }]) {
-    await assert.rejects(captureWebSocket({ endpoint: 'v2_markets', args: marketArgs, ...options }, dependencies));
-  }
-  assert.equal(calls, 0);
-});
-
-test('real loopback upgrade uses exact fixed source, header-only key, no redirects and fragmented JSON', async (t) => {
-  const deps = await fixture(t, (peer, request) => {
-    assert.equal(request.headers['x-therundown-key'], apiKey);
-    assert(!request.url.includes(apiKey));
-    peer.send('{"meta":{"type":"market_', { fin: false });
-    peer.send('price"},"data":{"affiliate_id":19}}', { fin: true });
-  });
-  const result = await captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs }, deps);
-  assert.equal(result.frames.length, 1);
-  assert.equal(result.frames[0].meta.type, 'market_price');
-  assert.equal(result.stop_reason, 'duration_limit');
-  assert.equal(result.persistent_stream, false);
-  assert.equal(deps.seen[0].options.followRedirects, false);
-  assert.equal(deps.seen[0].options.perMessageDeflate, false);
-  assert.equal(deps.seen[0].options.maxPayload, 262144);
-  assert.equal(new URL(deps.seen[0].url).origin, 'wss://therundown.io');
-});
-
-test('V1 and dedicated hedge are real endpoint captures with bounded typed query filters', async (t) => {
-  const deps = await fixture(t, (peer) => peer.send(JSON.stringify({ meta: { type: 'event' }, data: { event_id: 'event-test' } })));
-  for (const [endpoint, filters] of [
-    ['v1', { event_ids: ['event-test'], sport_ids: [4], affiliate_ids: [19], date: '2026-10-03' }],
-    ['v2_hedge', { event_ids: ['event-test'], affiliate_ids: [19], sources: ['sportsbook'], include_live: true }],
-  ]) {
-    const result = await captureWebSocket({ endpoint, apiKey, args: { filters } }, deps);
-    assert.equal(result.frames.length, 1);
-    assert.equal(new URL(result.source_url).pathname, `/api/${endpoint === 'v1' ? 'v1/ws' : 'v2/ws/hedge'}`);
-  }
-});
-
-test('multiplex sends actual subscribe/snapshot/resync/usage/unsubscribe and retains completion/control frames', async (t) => {
-  const controls = [];
-  const deps = await fixture(t, (peer) => peer.on('message', (raw) => {
-    const message = JSON.parse(raw);
-    controls.push(message);
-    if (message.action === 'subscribe') peer.send(JSON.stringify({ type: 'subscribed', id: message.id }));
-    if (['snapshot', 'resync'].includes(message.action)) {
-      peer.send(JSON.stringify({ type: 'snapshot', id: message.id, data: { events: [] } }));
-      peer.send(JSON.stringify({ type: 'snapshot_complete', id: message.id }));
-      if (message.action === 'resync') peer.send(JSON.stringify({ type: 'resync_ack', id: message.id }));
-    }
-    if (message.action === 'usage') peer.send(JSON.stringify({ meta: { type: 'usage' }, data: { used: 1 } }));
-    if (message.action === 'unsubscribe') peer.send(JSON.stringify({ type: 'unsubscribed', id: message.id }));
-  }));
-  const actions = [{ action: 'snapshot', id: 'p' }, { action: 'resync', id: 'p' }, { action: 'usage' }, { action: 'unsubscribe', id: 'p' }];
-  const result = await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription()], actions } }, deps);
-  assert.deepEqual(controls.map((item) => item.action), ['subscribe', ...actions.map((item) => item.action)]);
-  assert(result.frames.some((frame) => frame.type === 'snapshot_complete'));
-  assert(result.frames.some((frame) => frame.type === 'resync_ack'));
-  assert(result.frames.some((frame) => frame.type === 'unsubscribed'));
-  assert.deepEqual(result.snapshot_complete, ['p']);
-  assert.deepEqual(result.resync_ack, ['p']);
-});
-
-test('one snapshot completion cannot satisfy multiple requested snapshots or a missing resync ack', async (t) => {
-  let first = true;
-  const deps = await fixture(t, (peer) => peer.on('message', (raw) => {
-    const message = JSON.parse(raw);
-    if (message.action === 'subscribe') peer.send(JSON.stringify({ type: 'subscribed', id: message.id }));
-    else if (first) { first = false; peer.send(JSON.stringify({ type: 'snapshot_complete', id: message.id })); }
-  }));
-  const result = await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription()], actions: [{ action: 'snapshot', id: 'p' }, { action: 'resync', id: 'p' }] } }, deps);
-  assert.deepEqual(result.snapshot_complete, []);
-  assert(result.gaps.includes('snapshot_incomplete:p'));
-  assert(result.gaps.includes('resync_incomplete:p'));
-});
-
-test('resume preserves actual plays cursor/control and explicitly marks truncated replay incomplete', async (t) => {
-  let complete = false;
-  const deps = await fixture(t, (peer) => peer.on('message', (raw) => {
-    const message = JSON.parse(raw);
-    assert.deepEqual(message.params.resume, { plays: { 'event-test': 5 } });
-    peer.send(JSON.stringify({ type: 'subscribed', id: 'p' }));
-    peer.send(JSON.stringify({ type: 'delta', id: 'p', sub_sequence: 1, data: { meta: { type: 'play' }, data: { event_id: 'event-test', sequence: 6 } } }));
-    if (complete) peer.send(JSON.stringify({ type: 'resume_complete', id: 'p', cursors: { 'event-test': 6 } }));
-  }));
-  const args = { subscriptions: [subscription('p', 'plays', { resume: { plays: { 'event-test': 5 } } })] };
-  const partial = await captureWebSocket({ endpoint: 'v2', apiKey, args }, deps);
-  assert(partial.gaps.includes('resume_incomplete:p'));
-  assert.equal(partial.incomplete, true);
-  complete = true;
-  const finished = await captureWebSocket({ endpoint: 'v2', apiKey, args }, deps);
-  assert.deepEqual(finished.resume_complete, { p: { 'event-test': 6 } });
-  assert.equal(finished.incomplete, false);
-});
-
-test('secret redaction and whole-frame blocked-affiliate filtering include nested hedge legs', async (t) => {
-  const deps = await fixture(t, (peer) => {
-    peer.send(JSON.stringify({ meta: { type: 'hedge_updated' }, data: { bets: [{ affiliate_id: 19 }, { affiliate_id: 27 }] } }));
-    peer.send(JSON.stringify({ [apiKey]: { message: apiKey, nested: ['prefix' + apiKey] }, data: { affiliate_id: 19 } }));
-  });
-  const result = await captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs }, deps);
-  assert.equal(result.filtered_frames, 1);
-  assert.equal(result.frames.length, 1);
-  assert(!JSON.stringify(result).includes(apiKey));
-  assert(result.gaps.includes('blocked_affiliate_filtered'));
-});
-
-test('keyed retired price/line/source maps drop whole aggregates; private fields are removed', async (t) => {
-  const deps = await fixture(t, (peer) => {
-    for (const key of ['prices', 'lines', 'line_periods', 'affiliate_source_ids', 'sportsbooks', 'affiliates']) {
-      peer.send(JSON.stringify({ data: { aggregate: { [key]: { 19: { price: 100 }, 27: { price: -100 } } } } }));
-    }
-    peer.send(JSON.stringify({ type: 'delta', affiliate: { id: 27 }, price: 150 }));
-    peer.send(JSON.stringify({ data: { source_id: 'public-source', api_key: 'other-credential', provider_id: 'private-provider', internal: { debug: 'private' }, bets: [{ affiliate_id: 19 }] } }));
-  });
-  const result = await captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs }, deps);
-  assert.equal(result.filtered_frames, 7);
-  assert.equal(result.frames.length, 1);
-  assert.deepEqual(result.frames[0].data, { source_id: 'public-source', bets: [{ affiliate_id: 19 }] });
-  assert(!JSON.stringify(result).includes('other-credential'));
-});
-
-test('per-channel options stay strict and numeric tool offset is serialized as the upstream string', async (t) => {
-  const received = [];
-  const deps = await fixture(t, (peer) => peer.on('message', (raw) => {
-    const message = JSON.parse(raw); received.push(message);
-    peer.send(JSON.stringify({ type: 'subscribed', id: message.id }));
-    peer.send(JSON.stringify({ type: 'snapshot_complete', id: message.id }));
-  }));
-  await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription('s', 'scores', { sport_ids: [4], date: '2026-10-03', offset: 300, snapshot: true })] } }, deps);
-  assert.equal(received[0].params.offset, '300');
-  assert.equal(liveStreamSchemas.v2.safeParse({ subscriptions: [subscription('s', 'scores', { event_ids: ['event-test'], participant_type: 'TYPE_TEAM' })] }).success, false);
-});
-
-test('aggregate byte cap discards crossing frame and marks capture incomplete', async (t) => {
-  const deps = await fixture(t, (peer) => {
-    peer.send(JSON.stringify({ text: 'a'.repeat(140000) }));
-    peer.send(JSON.stringify({ text: 'b'.repeat(140000) }));
-  });
-  const result = await captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs }, deps);
-  assert.equal(result.frames.length, 1);
-  assert.equal(result.stop_reason, 'byte_limit');
-  assert(result.gaps.includes('byte_limit'));
-  assert(Buffer.byteLength(JSON.stringify(result.frames)) <= 262144);
-});
-
-test('deep malformed structure rejects safely; reserved subscription IDs do not mutate result prototypes', async (t) => {
-  let deep = true;
-  const deps = await fixture(t, (peer) => {
-    if (deep) { peer.send('{"data":' + '['.repeat(100) + '0' + ']'.repeat(100) + '}'); return; }
-    peer.on('message', () => {
-      peer.send(JSON.stringify({ type: 'subscribed', id: '__proto__' }));
-      peer.send(JSON.stringify({ type: 'resume_complete', id: '__proto__', cursors: { 'event-test': 5 } }));
+  const commands = [];
+  const { WebSocketImpl, seen } = await streamServer(t, (peer, request) => {
+    const send = (frames) => frames.forEach((frame) => {
+      peer.send(typeof frame === 'string' || Buffer.isBuffer(frame) ? frame : JSON.stringify(frame));
     });
-  });
-  await assert.rejects(captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs }, deps), { code: 'invalid_response' });
-  deep = false;
-  const result = await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription('__proto__', 'plays', { resume: { plays: { 'event-test': 5 } } })] } }, deps);
-  assert.equal(Object.hasOwn(result.resume_complete, '__proto__'), true);
-  assert.equal(Object.getPrototypeOf(result.resume_complete), Object.prototype);
-});
+    connected(peer, request);
+    send(first);
+    peer.on('message', (raw) => {
+      commands.push(JSON.parse(raw));
+      send(answer(commands.at(-1)));
+    });
+  }, { upgrade, quiet });
+  const result = await captureWebSocket({ endpoint, apiKey, args, ...options }, { WebSocketImpl });
+  return { ...result, commands, seen };
+}
+const multiplex = (t, subscription, { actions, answer }) => (
+  capture(t, { endpoint: 'v2', args: { subscriptions: [subscription], actions }, answer }));
 
-test('frame limit counts filtered/control frames, closes actual socket and does not silently truncate snapshot', async (t) => {
-  const closed = Promise.withResolvers();
-  const deps = await fixture(t, (peer) => {
-    peer.once('close', closed.resolve);
-    peer.send(JSON.stringify({ type: 'subscribed', id: 'p' }));
-    peer.send(JSON.stringify({ type: 'snapshot', id: 'p', data: { events: [] } }));
-    peer.send(JSON.stringify({ type: 'snapshot_complete', id: 'p' }));
-  });
-  const result = await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription('p', 'plays', { event_ids: ['event-test'], snapshot: true })], max_frames: 2 } }, deps);
-  assert.equal(result.received_frames, 2);
-  assert.equal(result.stop_reason, 'frame_limit');
-  assert(result.gaps.includes('snapshot_incomplete:p'));
-  await closed.promise;
-});
-
-test('oversized individual frame, invalid JSON and binary data return sanitized errors', async (t) => {
-  let mode = 'large';
-  const deps = await fixture(t, (peer) => {
-    if (mode === 'large') peer.send(JSON.stringify({ text: 'x'.repeat(262145) }));
-    if (mode === 'invalid') peer.send(`not-json-${apiKey}`);
-    if (mode === 'binary') peer.send(Buffer.from('{}'));
-  });
-  for (mode of ['large', 'invalid', 'binary']) {
-    await assert.rejects(captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs }, deps), (error) => !error.message.includes(apiKey) && ['response_too_large', 'invalid_response'].includes(error.code));
-  }
-});
-
-test('expiry and cancellation close quiet sockets; no persistent session leaks', { timeout: 10_000 }, async (t) => {
-  const controller = new AbortController();
-  let quiet = () => controller.abort();
-  const deps = await fixture(t, () => {}, { quiet: () => quiet() });
-  await assert.rejects(captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs, signal: controller.signal }, deps), { code: 'request_aborted' });
-  quiet = () => t.mock.timers.tick(5000);
-  await assert.rejects(captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs, expiresAt: Date.now() + 4000 }, deps), { code: 'credential_expired' });
-});
-
-test('HTTP401/403/429 and redirect handshake never read bodies or follow another origin', async (t) => {
-  let status = 401;
-  const deps = await fixture(t, () => {}, { upgrade: (request, socket) => {
-    socket.end(`HTTP/1.1 ${status} Rejected\r\nContent-Length: 0\r\nRetry-After: 3\r\nLocation: https://evil.invalid/${apiKey}\r\n\r\n`);
-  } });
-  for (status of [401, 403, 429, 302]) {
-    await assert.rejects(captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs }, deps), (error) => error.status === (status === 302 ? 503 : status) && error.retryAfter === (status === 429 ? 3 : null) && !error.message.includes(apiKey));
-  }
-  assert.equal(deps.seen.length, 4);
-});
-
-test('quiet window returns empty observation; non-acknowledging close is forcibly terminated', async () => {
-  const sockets = [];
-  class QuietSocket extends EventEmitter {
-    constructor() { super(); this.readyState = WebSocket.CONNECTING; sockets.push(this); queueMicrotask(() => { this.readyState = WebSocket.OPEN; this.emit('open'); }); }
-    close() { this.readyState = WebSocket.CLOSING; }
-    terminate() { this.terminated = true; this.readyState = WebSocket.CLOSED; this.emit('close'); }
-  }
-  const result = await captureWebSocket({ endpoint: 'v2_markets', apiKey, args: { ...marketArgs, duration_ms: 5 } }, { WebSocketImpl: QuietSocket });
-  assert.equal(result.frames.length, 0);
-  assert.equal(result.stop_reason, 'duration_limit');
-  assert.equal(sockets[0].terminated, true);
-});
-
-test('stalled handshake is forcibly closed within the separate two-second connection budget', async (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  let terminated = false;
-  class StalledSocket extends EventEmitter {
-    constructor() { super(); this.readyState = WebSocket.CONNECTING; }
-    terminate() { terminated = true; this.readyState = WebSocket.CLOSED; this.emit('close'); }
-  }
-  const call = captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs }, { WebSocketImpl: StalledSocket });
-  t.mock.timers.tick(1999);
-  assert(!terminated);
-  t.mock.timers.tick(1);
-  assert(terminated);
-  await assert.rejects(call, { code: 'upstream_unavailable' });
-});
-
-test('cancellation or expiry during graceful closing discards the captured buffer', async () => {
-  class ClosingSocket extends EventEmitter {
-    constructor() { super(); this.readyState = WebSocket.CONNECTING; queueMicrotask(() => { this.readyState = WebSocket.OPEN; this.emit('open'); this.emit('message', Buffer.from('{"data":{"price":100}}'), false); }); }
+// A socket that never answers. It opens at once, unless it is stalled.
+function silentSocket(stalled) {
+  return class SilentSocket extends EventEmitter {
+    static last;
+    readyState = WebSocket.CONNECTING;
+    constructor() {
+      super();
+      SilentSocket.last = this;
+      if (!stalled) queueMicrotask(() => { this.readyState = WebSocket.OPEN; this.emit('open'); });
+    }
     close() { this.readyState = WebSocket.CLOSING; }
     terminate() { this.readyState = WebSocket.CLOSED; this.emit('close'); }
-  }
-  const deps = { WebSocketImpl: ClosingSocket };
-  const controller = new AbortController();
-  const call = captureWebSocket({ endpoint: 'v2_markets', apiKey, args: { ...marketArgs, duration_ms: 5 }, signal: controller.signal }, deps);
-  setTimeout(() => controller.abort(), 20);
-  await assert.rejects(call, { code: 'request_aborted' });
-  await assert.rejects(captureWebSocket({ endpoint: 'v2_markets', apiKey, args: { ...marketArgs, duration_ms: 5 }, expiresAt: Date.now() + 20 }, deps), { code: 'credential_expired' });
-});
+  };
+}
 
-test('sub-sequence gaps are explicit; global sequence is never used as a gap/replay cursor', async (t) => {
-  const deps = await fixture(t, (peer) => {
-    peer.send(JSON.stringify({ type: 'delta', id: 'p', sub_sequence: 1, sequence: 500 }));
-    peer.send(JSON.stringify({ type: 'delta', id: 'p', sub_sequence: 3, sequence: 2 }));
-  });
-  const result = await captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs }, deps);
-  assert(result.gaps.includes('sub_sequence_gap:p'));
-  assert.deepEqual(result.frames.map((frame) => frame.sequence), [500, 2]);
-});
-
-test('dislocations channel is exposed on public v2 schema, defaults to snapshot:true, and captures atomic deltas + resync', async (t) => {
-  const sub = subscription('d1', 'dislocations', {
-    sport_ids: [4],
-    date: '2026-12-07',
-    offset: 360,
-    venue_type: 'exchange',
-    min_edge_bps: 50,
-    min_liquidity_usd: 100,
-    devig: 'power',
-    limit: 100,
-  });
-  assert.equal(publicLiveStreamSchemas.v2.safeParse({ subscriptions: [sub] }).success, true);
-  assert.equal(liveStreamSchemas.v2.safeParse({ subscriptions: [sub] }).success, true);
-
-  const deps = await fixture(t, (peer) => {
-    peer.on('message', (raw) => {
-      const msg = JSON.parse(raw.toString('utf8'));
-      if (msg.action === 'subscribe' && msg.channel === 'dislocations') {
-        assert.equal(msg.params.offset, '360');
-        peer.send(JSON.stringify({ type: 'subscribed', id: 'd1', sequence: 1 }));
-        peer.send(JSON.stringify({ type: 'snapshot', id: 'd1', sequence: 2, channel: 'dislocations', snapshot_type: 'dislocations', data: { meta: { source: 'memory', count: 1 }, dislocations: [{ dislocation_id: 'e1:3:0:3:9:235.5:29:a', opposing_leg: { side: 'b' } }] } }));
-        peer.send(JSON.stringify({ type: 'snapshot_complete', id: 'd1', sequence: 3, channel: 'dislocations' }));
-        peer.send(JSON.stringify({ type: 'delta', id: 'd1', sequence: 4, sub_sequence: 1, data: { meta: { type: 'dislocation', version: 'v2', event: 'update' }, data: { dislocation_id: 'e1:3:0:3:9:235.5:29:a', dislocation: { opposing_leg: { side: 'b' } } } } }));
-      } else if (msg.action === 'resync' && msg.id === 'd1') {
-        peer.send(JSON.stringify({ type: 'snapshot', id: 'd1', sequence: 5, channel: 'dislocations', snapshot_type: 'dislocations', data: { meta: { source: 'memory', count: 1 }, dislocations: [] } }));
-        peer.send(JSON.stringify({ type: 'snapshot_complete', id: 'd1', sequence: 6, channel: 'dislocations' }));
-        peer.send(JSON.stringify({ type: 'resync_ack', id: 'd1', sequence: 7 }));
+test('every endpoint takes only its own bounded and scoped input', () => {
+  const filters = (params) => ({ filters: params });
+  const sub = (channel, params) => ({ subscriptions: [{ id: 'p', channel, params }] });
+  const act = (...actions) => ({ subscriptions: [plays()], actions });
+  const scope = { event_ids, sport_ids: [4] };
+  const game = { ...scope, date: '2026-10-03', offset: -840, event_status: 'STATUS_FINAL', exclude_status: 'STATUS_FINAL', snapshot: true };
+  const hedge = { ...book, sources: ['sportsbook'], min_percent: 1, include_live: true, include_links: true };
+  for (const [endpoint, accepted, hedgeOnly, refused] of [
+    ['v1', [filters({ event_ids, sport_ids: [0], affiliate_ids: [0], date: '2026-10-03' })], [], [
+      filters({ sport_ids: [4], affiliate_ids: [19] }), filters({ event_ids }), filters({ ...book, affiliate_ids: [27] }),
+      filters({ ...book, date: '2026-02-30' }),
+    ]],
+    ['v2_markets', [
+      filters(prices), { ...filters({ ...prices, event_ids: undefined, sport_ids: [4], main_line: true }), duration_ms: 1, max_frames: 1 },
+    ], [], [
+      ...[{ url: 'https://other.example' }, { api_key: apiKey }, { duration_ms: 5001 }, { duration_ms: 0 }, { max_frames: 51 },
+        { max_frames: 0 }].map((rest) => ({ ...filters(prices), ...rest })),
+      ...[{ extra: 1 }, { event_ids: undefined }, { market_ids: undefined }, { affiliate_ids: undefined }, { affiliate_ids: [27] },
+        { affiliate_ids: [0] }, { event_ids: ['../x'] }].map((change) => filters({ ...prices, ...change })),
+    ]],
+    ['v2_hedge', [], [filters(hedge)], [
+      filters({ event_ids }), filters({ affiliate_ids: [19] }), filters({ ...book, sources: ['sportsbook', 'PrOpPoSeV'] }),
+    ]],
+    ['v2', [
+      // Every channel with all of its options.
+      sub('markets', { ...game, ...prices, main_line: true, participant_ids: [1], participant_type: 'TYPE_TEAM', hide_no_markets: true }),
+      sub('futures', { ...scope, ...prices, main_line: true, snapshot: true }), sub('scores', game), sub('stats', scope),
+      ...['live', 'live_game_state', 'game_state'].map((channel) => sub(channel, { ...game, limit: 500, before_sequence: 5 })),
+      sub('live', { event_ids, after_sequence: 5 }), sub('plays', { ...scope, snapshot: true, limit: 500, before_sequence: 5 }),
+      sub('plays', { event_ids, after_sequence: 5 }), sub('plays', { resume }), sub('plays', { event_ids, resume }),
+      sub('dislocations', { ...scope, ...prices, date: '2026-10-03', offset: 840, period_ids: [0], venue_type: 'exchange', min_edge_bps: 50,
+        min_liquidity_usd: 100, devig: 'power', min_books: 3, include_alternates: true, sort: 'edge', limit: 1000, snapshot: true }),
+      // A snapshot of a whole sport.
+      sub('scores', { sport_ids: [4], date: '2026-10-03', snapshot: true }), sub('dislocations', { sport_ids: [4], snapshot: true }),
+      sub('futures', { ...prices, event_ids: undefined, sport_ids: [4, 5], snapshot: true }),
+      act({ action: 'snapshot', id: 'p' }, { action: 'resync', id: 'p', params: { event_ids } }, { action: 'usage' },
+        { action: 'unsubscribe', id: 'p' }),
+    ], [sub('hedge', hedge)], [
+      ...[[], [plays(), plays()], ['a', 'b', 'c', 'd'].map((id) => ({ ...plays(), id }))].map((subscriptions) => ({ subscriptions })),
+      ...[{ ...prices, affiliate_ids: undefined }, book, { ...prices, before_sequence: 5 }].map((params) => sub('markets', params)),
+      ...[{}, prices, { event_ids, limit: 5 }, { event_ids, participant_type: 'TYPE_TEAM' }, { sport_ids: [4], snapshot: true }]
+        .map((params) => sub('scores', params)),
+      ...[{ limit: 501 }, { before_sequence: 5, after_sequence: 5 }, { resume, snapshot: true }, { resume, after_sequence: 5 },
+        { resume, event_ids: ['evt-2'] }].map((change) => sub('plays', { event_ids, ...change })),
+      sub('plays', { sport_ids: [4], snapshot: true }), sub('live', { event_ids, resume }), sub('stats', { event_ids, snapshot: true }),
+      sub('futures', { ...prices, snapshot: true }), sub('futures', { ...prices, sport_ids: [4, 5], snapshot: true }),
+      sub('dislocations', { snapshot: true }), sub('other', { event_ids }),
+      ...[{ event_ids }, { ...book, participant_ids: [1] }, { ...book, sources: ['propposev'] }].map((params) => sub('hedge', params)),
+      ...[{ action: 'replay', id: 'p' }, { action: 'snapshot', id: 'other' }, { action: 'usage', id: 'p' }, { action: 'usage', params: {} },
+        { action: 'unsubscribe', id: 'p', params: {} }, { action: 'resync', id: 'p', params: { resume } },
+        { action: 'snapshot', id: 'p', params: { limit: 501 } }].map((action) => act(action)),
+      act(...Array(7).fill({ action: 'usage' })),
+    ]],
+  ]) {
+    // The public schemas have no hedge endpoint, channel or options.
+    for (const [inputs, expected] of [[accepted, [true, true]], [hedgeOnly, [true, false]], [refused, [false, false]]]) {
+      for (const args of inputs) {
+        const found = [liveStreamSchemas, publicLiveStreamSchemas].map((schemas) => schemas[endpoint]?.safeParse(args).success ?? false);
+        assert.deepEqual(found, expected, `${endpoint} ${JSON.stringify(args)}`);
       }
-    });
-  });
-  const result = await captureWebSocket({
-    endpoint: 'v2',
-    apiKey,
-    args: { subscriptions: [sub], actions: [{ action: 'resync', id: 'd1' }] },
-  }, { ...deps, includeHedgeTools: false });
-  assert.equal(result.incomplete, false);
-  assert.deepEqual(result.snapshot_complete, ['d1']);
-  assert.deepEqual(result.resync_ack, ['d1']);
-  assert.equal(result.frames.filter((f) => f.type === 'delta').length, 1);
+    }
+  }
+});
+
+test('a capture that may not start opens no socket', async () => {
+  const WebSocketImpl = class { constructor() { assert.fail('a socket was opened'); } };
+  for (const [change, code, includeHedgeTools] of [
+    [{ apiKey: '' }, 'missing_credentials'], [{ apiKey: 'two keys' }, 'missing_credentials'],
+    [{ expiresAt: Date.now() - 1 }, 'credential_expired'], [{ expiresAt: 'invalid' }, 'credential_expired'],
+    [{ signal: AbortSignal.abort() }, 'request_aborted'], [{ args: {} }, 'invalid_request'], [{ endpoint: 'other' }, 'invalid_request'],
+    [{ endpoint: 'v2_hedge', args: { filters: book } }, 'invalid_request', false],
+  ]) {
+    const request = { endpoint: 'v2_markets', apiKey, args: { filters: prices }, ...change };
+    await assert.rejects(captureWebSocket(request, { WebSocketImpl, includeHedgeTools }), { code });
+  }
+});
+
+test('every endpoint has its fixed address, its filters in the query and the key in a header', async (t) => {
+  for (const [endpoint, args, url] of [
+    ['v1', { filters: { ...book, sport_ids: [4, 2], date: '2026-10-03' } },
+      '/api/v1/ws?sport_ids=4,2&event_ids=evt-1&affiliate_ids=19&date=2026-10-03'],
+    ['v2_markets', { filters: prices }, '/api/v2/ws/markets?event_ids=evt-1&market_ids=1&affiliate_ids=19'],
+    ['v2_hedge', { filters: { ...book, include_live: true } }, '/api/v2/ws/hedge?event_ids=evt-1&affiliate_ids=19&include_live=true'],
+    ['v2', { subscriptions: [plays()] }, '/api/v2/ws'],
+  ]) {
+    let headers;
+    const result = await capture(t, { endpoint, args, connected(peer, request) {
+      ({ headers } = request);
+      peer.send('{"meta":{"type":"market_', { fin: false });
+      peer.send('price"}}', { fin: true });
+    } });
+    const [{ url: sent, options }] = result.seen;
+    assert.equal(decodeURIComponent(sent), `wss://therundown.io${url}`);
+    assert.equal(result.source_url, sent);
+    assert.equal(headers['x-therundown-key'], apiKey);
+    assert.deepEqual([options.followRedirects, options.perMessageDeflate, options.maxPayload], [false, false, 262_144]);
+    assert.deepEqual([result.frames, result.stop_reason], [[{ meta: { type: 'market_price' } }], 'duration_limit']);
+  }
+});
+
+test('the controls follow when every subscription has what it asked for', async (t) => {
+  const dislocations = { id: 'd', channel: 'dislocations', params: { sport_ids: [4], offset: 300 } };
+  const subscriptions = [plays({ event_ids, resume }), dislocations];
+  const actions = [{ action: 'snapshot', id: 'p' }, { action: 'resync', id: 'p' }, { action: 'usage' }, { action: 'unsubscribe', id: 'p' }];
+  const complete = (id) => [{ type: 'snapshot', id }, { type: 'snapshot_complete', id }];
+  const result = await capture(t, { endpoint: 'v2', args: { subscriptions, actions }, answer: ({ action, id }) => ({
+    subscribe: [{ type: 'subscribed', id }, ...(id === 'p' ? [{ type: 'resume_complete', id, cursors: { 'evt-1': 6 } }] : complete(id))],
+    snapshot: complete(id),
+    resync: [...complete(id), { type: 'resync_ack', id }],
+    usage: [{ type: 'usage' }],
+    unsubscribe: [{ type: 'unsubscribed', id }],
+  })[action] });
+  assert.deepEqual(result.commands, [
+    { action: 'subscribe', ...subscriptions[0] },
+    { action: 'subscribe', ...dislocations, params: { ...dislocations.params, offset: '300' } },
+    ...actions,
+  ]);
+  assert.deepEqual(result.commands_sent, result.commands.map(({ action }) => action));
+  assert.deepEqual([result.incomplete, result.gaps, result.snapshot_complete, result.resync_ack, result.resume_complete],
+    [false, [], ['d', 'p'], ['p'], { p: { 'evt-1': 6 } }]);
+});
+
+test('whatever is missing is named', async (t) => {
+  const subscribed = { type: 'subscribed', id: 'p' };
+  const complete = { type: 'snapshot_complete', id: 'p' };
+  const delta = (sub_sequence, sequence) => ({ type: 'delta', id: 'p', sub_sequence, sequence });
+  for (const [gaps, subscription, answers, actions] of [
+    [['subscription_not_acknowledged:p', 'controls_not_sent'], plays(), {}, [{ action: 'usage' }]],
+    [['snapshot_incomplete:p', 'controls_not_sent'], plays({ event_ids, snapshot: true }), { subscribe: [subscribed] },
+      [{ action: 'usage' }]],
+    [['snapshot_incomplete:p'], { id: 'p', channel: 'dislocations', params: { sport_ids: [4] } }, { subscribe: [subscribed] }],
+    [[], { id: 'p', channel: 'dislocations', params: { sport_ids: [4], snapshot: false } }, { subscribe: [subscribed] }],
+    [['resume_incomplete:p'], plays({ resume }), { subscribe: [subscribed, delta(1)] }],
+    // One completion is not enough for two snapshots.
+    [['snapshot_incomplete:p', 'resync_incomplete:p'], plays(), { subscribe: [subscribed], snapshot: [complete] },
+      [{ action: 'snapshot', id: 'p' }, { action: 'resync', id: 'p' }]],
+    [['unsubscribe_incomplete:p'], plays(), { subscribe: [subscribed] }, [{ action: 'unsubscribe', id: 'p' }]],
+    // Only the subscription's own sequence counts.
+    [['sub_sequence_gap:p'], plays(), { subscribe: [subscribed, delta(1, 500), delta(3, 501)] }],
+    [['sub_sequence_gap:p'], plays(), { subscribe: [subscribed, delta(2)] }],
+    [[], plays(), { subscribe: [subscribed, delta(1, 500), delta(2, 2)] }],
+    [['upstream_error', 'upstream_snapshot_error'], plays(), { subscribe: [subscribed, { type: 'error' }, { type: 'snapshot_error' }] }],
+  ]) {
+    const result = await multiplex(t, subscription, { actions, answer: ({ action }) => answers[action] ?? [] });
+    assert.deepEqual(result.gaps, gaps);
+    assert.equal(result.incomplete, gaps.length > 0);
+  }
+  const closed = await capture(t, { connected: (peer) => peer.once('pong', () => peer.close()), quiet: () => {} });
+  assert.deepEqual([closed.gaps, closed.stop_reason], [['upstream_closed'], 'upstream_closed']);
+});
+
+test('frames with the retired affiliate are left out, and the others lose the key and private fields', async (t) => {
+  const retired = [
+    ...['prices', 'lines', 'line_periods', 'affiliates', 'sportsbooks', 'affiliate_source_ids', 'affiliate_deep_links',
+      'affiliate_deep_link_types'].map((name) => ({ data: { nested: { [name]: { 19: {}, 27: {} } } } })),
+    { data: { bets: [{ affiliate_id: 19 }, { affiliate_id: 27 }] } }, { sportsbook_id: '27' }, { affiliate: { id: 27 } },
+    { affiliates: [{ id: 27 }] }, { affiliate_ids: [19, 27] }, { best_affiliate_home: { id: 27 } },
+  ];
+  const kept = { id: 27, affiliate_ids: [19], prices: { 19: {} }, data: { source_id: 'player', affiliate_id: 19, new_field: { 27: 1 } } };
+  const result = await capture(t, { first: [...retired, { ...kept, [apiKey]: [`a ${apiKey}`], api_key: 'private' }] });
+  assert.deepEqual(result.frames, [{ ...kept, '[redacted]': ['a [redacted]'] }]);
+  assert.deepEqual([result.filtered_frames, result.received_frames], [retired.length, retired.length + 1]);
+  assert.deepEqual(result.gaps, ['blocked_affiliate_filtered']);
+});
+
+test('a capture ends at its frame or byte limit', async (t) => {
+  let closed;
+  const text = 'a'.repeat(140_000);
+  for (const [max_frames, frames, kept, gaps] of [
+    [2, [{ affiliate_id: 27 }, { type: 'a' }, { type: 'b' }], [{ type: 'a' }], ['blocked_affiliate_filtered', 'frame_limit']],
+    [50, [{ text }, { text }], [{ text }], ['byte_limit']],
+  ]) {
+    const connected = (peer) => { closed = once(peer, 'close'); };
+    const result = await capture(t, { args: { filters: prices, max_frames }, first: frames, connected });
+    assert.deepEqual([result.frames, result.received_frames, result.gaps, result.stop_reason], [kept, 2, gaps, gaps.at(-1)]);
+    await closed;
+  }
+});
+
+test('a frame that is too large or is not a JSON object ends the capture with an error', async (t) => {
+  const nested = `{"data":${'['.repeat(100)}${']'.repeat(100)}}`;
+  for (const [frame, code] of [
+    [{ text: 'x'.repeat(262_145) }, 'response_too_large'],
+    ...[`not-json-${apiKey}`, '[]', '5', Buffer.from('{}'), nested, { data: Array(20_000).fill(0) }].map((one) => [one, 'invalid_response']),
+  ]) await assert.rejects(capture(t, { first: [frame] }), { code, message: 'The bounded WebSocket capture could not complete.' });
+});
+
+test('a subscription may have the name of an object property', async (t) => {
+  const answer = ({ id }) => [{ type: 'subscribed', id }, { type: 'resume_complete', id, cursors: resume.plays }];
+  const result = await multiplex(t, { ...plays({ resume }), id: '__proto__' }, { answer });
+  assert.deepEqual([Object.entries(result.resume_complete), result.gaps], [[['__proto__', resume.plays]], []]);
+});
+
+test('a rejected handshake keeps its status, and follows no redirect', async (t) => {
+  for (const [from, status, retryAfter] of [[401, 401, null], [403, 403, null], [429, 429, 3], [302, 503, null], [500, 503, null]]) {
+    await assert.rejects(capture(t, { upgrade: (_request, socket) => {
+      socket.end(`HTTP/1.1 ${from} No\r\nContent-Length: 0\r\nRetry-After: 3\r\nLocation: https://other.example\r\n\r\n`);
+    } }), { code: 'upstream_rejected', status, retryAfter });
+  }
+});
+
+test('a cancelled call or an expired credential ends a quiet capture', async (t) => {
+  const caller = new AbortController();
+  await assert.rejects(capture(t, { signal: caller.signal, quiet: () => caller.abort() }), { code: 'request_aborted' });
+  await assert.rejects(capture(t, { expiresAt: Date.now() + 4000 }), { code: 'credential_expired', status: 401 });
+});
+
+test('a socket that does not answer is cut off', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+  const tick = (ms) => t.mock.timers.tick(ms);
+  const start = async (WebSocketImpl, options) => {
+    const result = captureWebSocket({ endpoint: 'v2_markets', apiKey, args: { filters: prices }, ...options }, { WebSocketImpl });
+    result.catch(() => {});
+    await new Promise(setImmediate);
+    return { result, socket: WebSocketImpl.last };
+  };
+  const stalled = await start(silentSocket(true));
+  tick(1999);
+  assert.equal(stalled.socket.readyState, WebSocket.CONNECTING);
+  tick(1);
+  await assert.rejects(stalled.result, { code: 'upstream_unavailable' });
+
+  const quiet = await start(silentSocket());
+  tick(5000);
+  assert.equal(quiet.socket.readyState, WebSocket.CLOSING);
+  tick(100);
+  assert.deepEqual([(await quiet.result).stop_reason, quiet.socket.readyState], ['duration_limit', WebSocket.CLOSED]);
+
+  // A call that is cancelled or expires while its socket closes gets nothing.
+  const caller = new AbortController();
+  const cancelled = await start(silentSocket(), { signal: caller.signal });
+  tick(5000);
+  caller.abort();
+  await assert.rejects(cancelled.result, { code: 'request_aborted' });
+  const expired = await start(silentSocket(), { expiresAt: Date.now() + 5050 });
+  tick(5050);
+  await assert.rejects(expired.result, { code: 'credential_expired' });
 });
