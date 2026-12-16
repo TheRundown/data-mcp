@@ -8,6 +8,7 @@ const raw = await readFile(new URL('product-operation-source.json', base), 'utf8
 const source = JSON.parse(raw);
 const numericIDs = /(?:_id$|ID$|Id$|^id$)/;
 const forbidden = /^(?:key|api_key|client_secret|access_token|refresh_token|authorization|headers?|url|origin|method)$/i;
+const identifier = '^[A-Za-z0-9-]+$';
 
 function schemaPolicy(input, name, location) {
   const schema = structuredClone(input ?? { type: 'string' });
@@ -15,16 +16,17 @@ function schemaPolicy(input, name, location) {
     schema.additionalProperties = false;
     schema.properties = Object.fromEntries(Object.entries(schema.properties ?? {}).map(([key, value]) => {
       if (forbidden.test(key)) throw new Error('Forbidden caller credential/routing field');
-      return [key, schemaPolicy(value, key, 'body')];
+      return [key, schemaPolicy(value, key, location)];
     }));
   } else if (schema.type === 'array') {
-    schema.maxItems = Math.min(schema.maxItems ?? (name === 'legs' ? 25 : 50), name === 'affiliate_ids' ? 10 : name === 'legs' ? 25 : 50);
+    const limit = { affiliate_ids: 10, legs: 25 }[name] ?? 50;
+    schema.maxItems = Math.min(schema.maxItems ?? limit, limit);
     schema.items = schemaPolicy(schema.items, name === 'affiliate_ids' ? 'affiliate_id' : name, location);
     schema.uniqueItems = name !== 'legs';
   } else if (schema.type === 'integer' || schema.type === 'number') {
-    schema.minimum ??= name === 'offset' ? -840 : numericIDs.test(name) ? (['participant_id', 'period_id', 'market_participant_id'].includes(name) ? 0 : 1) : 0;
-    schema.maximum ??= name === 'offset' ? (location === 'query' ? 1000000 : 840) : schema.format === 'int64' || name === 'before_sequence' ? Number.MAX_SAFE_INTEGER : 2147483647;
-    if (name === 'offset' && /date|sport|event/.test(location)) schema.maximum = 840;
+    schema.minimum ??= numericIDs.test(name) && !['participant_id', 'period_id', 'market_participant_id'].includes(name) ? 1 : 0;
+    schema.maximum ??= name === 'offset' ? 1000000
+      : schema.format === 'int64' || name === 'before_sequence' ? Number.MAX_SAFE_INTEGER : 2147483647;
     if (name === 'year' || name === 'season_year') Object.assign(schema, { minimum: 1900, maximum: 2200 });
     if (name === 'limit') schema.maximum = Math.min(schema.maximum, 5000);
     if (['limit', 'all_limit', 'sample_limit', 'min_peers', 'window_minutes'].includes(name)) schema.minimum = Math.max(schema.minimum, 1);
@@ -35,7 +37,7 @@ function schemaPolicy(input, name, location) {
     if (location === 'path' && schema.format !== 'date') {
       schema.minLength ??= 1;
       schema.maxLength = Math.min(schema.maxLength, 80);
-      schema.pattern ??= '^[A-Za-z0-9-]+$';
+      schema.pattern ??= identifier;
     }
     if (name.endsWith('_ids')) {
       schema.minLength = 1;
@@ -46,13 +48,8 @@ function schemaPolicy(input, name, location) {
                      maximum: name === 'market_line_price_ids' ? Number.MAX_SAFE_INTEGER : 2147483647,
                      unique: true, excludedValues: name === 'affiliate_ids' ? [27] : [] };
     }
-    if (name === 'event_id' || name === 'last_event_uuid') {
-      schema.maxLength = 80;
-      schema.minLength = 1;
-      schema.pattern = '^[A-Za-z0-9-]+$';
-    }
-    if (name === 'min_percent') schema.pattern = '^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$';
-    if (name === 'line') schema.pattern = '^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$';
+    if (name === 'event_id' || name === 'last_event_uuid') Object.assign(schema, { maxLength: 80, minLength: 1, pattern: identifier });
+    if (name === 'min_percent' || name === 'line') schema.pattern = '^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$';
     if (name === 'cursor') schema.minLength = 1;
   }
   return schema;
@@ -102,30 +99,18 @@ const catalog = { schema_version: 1, source_sha256: createHash('sha256').update(
     'Optional public book/market filters remain optional. Normal Product entitlement enforcement still applies.',
     'Retired V1 hedge operations are never dispatched. #11832 HOLD is not lifted; experimental propposev is excluded.'],
   operations, compatibility_aliases: source.compatibility_aliases, retired_operations: source.retired_operations };
-const coverage = { schema_version: 1, canonical_operations: operations.length,
-  canonical_GET: operations.filter((operation) => operation.method === 'GET').length,
-  canonical_POST_read_calculations: operations.filter((operation) => operation.method === 'POST').length,
-  compatibility_aliases: source.compatibility_aliases.length, retired_excluded: source.retired_operations.length,
-  published_spec_operations: operations.filter((operation) => operation.published_docs_spec).length,
-  existing_mcp_path_patterns: operations.filter((operation) => operation.existing_mcp_tools.length).length,
-  baseline_actions_operations: operations.filter((operation) => operation.baseline_actions).length,
-  operation_ids: operations.map((operation) => operation.id) };
+const text = JSON.stringify(catalog, null, 2) + '\n';
 // `--gateway <file>` also writes the gateway's mcp_operations.json. The gateway checks OAuth
 // connections against that copy, which has the same operations without their texts.
 const gateway = process.argv.indexOf('--gateway');
 if (gateway !== -1) {
   await writeFile(process.argv[gateway + 1], JSON.stringify({
-    catalog_sha256: createHash('sha256').update(JSON.stringify(catalog, null, 2) + '\n').digest('hex'),
+    catalog_sha256: createHash('sha256').update(text).digest('hex'),
     operations: operations.map(({ id, method, path, parameters, body, body_required }) => ({ id, method, path,
       parameters: parameters.map(({ description, ...parameter }) => parameter), body, body_required })),
     compatibility_aliases: source.compatibility_aliases,
   }, null, 2) + '\n');
 }
-for (const [name, value] of [['product-operations.json', catalog], ['product-operation-coverage.json', coverage]]) {
-  const text = JSON.stringify(value, null, 2) + '\n';
-  const target = new URL(name, base);
-  if (process.argv.includes('--check')) {
-    if (await readFile(target, 'utf8') !== text) throw new Error('Generated public operation catalog is stale');
-  } else await writeFile(target, text);
-}
-console.log(JSON.stringify({ status: process.argv.includes('--check') ? 'catalog_current' : 'catalog_generated', ...coverage, operation_ids: undefined }));
+const target = new URL('product-operations.json', base);
+if (!process.argv.includes('--check')) await writeFile(target, text);
+else if (await readFile(target, 'utf8') !== text) throw new Error('Generated public operation catalog is stale');
