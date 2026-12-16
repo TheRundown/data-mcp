@@ -14,13 +14,12 @@ Read the documentation index: https://docs.therundown.io/llms.txt
 The separate documentation MCP is https://docs.therundown.io/mcp and searches docs only.
 Documentation MCP configuration: https://github.com/TheRundown/documentation-mcp
 
-Run from a checked-out source tree with Node.js 22+ using `npm ci --ignore-scripts`
-followed by `npm test`, or download the versioned 0.2.3 ZIP from the setup guide.
-The downloadable release is local stdio only. The hosted, authenticated
-Streamable HTTP endpoint at https://mcp.therundown.io/mcp is available
-separately; there is still no published npm package.
+To run it locally over stdio, clone this repository, run `npm ci --ignore-scripts` with
+Node.js 22 or later, and start `node server.mjs`. The hosted Streamable HTTP endpoint at
+https://mcp.therundown.io/mcp needs no install.
 
-The downloadable 0.2.3 release exposes exactly six read-only tools: list_sports, list_affiliates, list_markets, list_events, get_main_lines, and list_futures. This source tree registers 87 public read-only tools (including v2GetOddsSample, fair-value consensus, and cross-venue dislocations); COVERAGE.md lists them alongside prior hosted deployment checks. Retired affiliate 27 is excluded. Use returned source URLs, timestamps, usage headers, and price update times. Do not invent IDs, odds, freshness, coverage, billing, or hosted availability.
+Both have the same 87 read-only tools. COVERAGE.md lists them. Retired affiliate 27 is
+excluded. Use returned source URLs, timestamps, usage headers, and price update times. Do not invent IDs, odds, freshness, coverage, billing, or hosted availability.
 Preserve participant, period, per-affiliate is_main_line, source_id, and
 affiliate_source_ids fields returned by the public Product API. Prematch market
 IDs 1/2/3 are distinct from live variants 41/42/43; request live variants
@@ -31,11 +30,9 @@ The local tool summaries return canonical identities. Read public
 source_id and affiliate_source_ids mappings through the documented Product API
 when needed; these mapping fields are not part of the local tool summaries.
 
-Since 0.2.1, the source adds therundown://brief, shared first-conversation
-instructions, and scoped empty/error explanations. Read the resource without
-an API call. Unknown plan, entitlement, retry, or remaining-point details stay
-null. The published 0.2.3 ZIP contains only the local stdio server.
+The therundown://brief resource has shared rules and a first conversation. Reading it makes
+no API call. Unknown plan, entitlement, retry, or remaining-point details stay
+null.
 
-Source version 0.3.0 lets clients initialize, list titled tool schemas and
-resources, and read therundown://brief before configuring a key. Product tool
-calls still require a Product API key and make no network request when it is absent.
+Clients can initialize, list tools and resources, and read therundown://brief before a key is
+configured. Product tool calls need a key and make no network request without one.

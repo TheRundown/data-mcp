@@ -12,10 +12,18 @@ There are two ways to connect. Use the hosted server unless you need a local pro
 
 Add a remote MCP server in your client with that URL and that header. Do not put the key in the URL, in a prompt or in a committed file.
 
-The hosted server reports version 0.4.0 with 80 public read-only tools. [COVERAGE.md](COVERAGE.md) lists them.
+The hosted server has 87 read-only tools. [COVERAGE.md](COVERAGE.md) lists them.
 
 ## Local server over stdio
 
-The downloadable 0.2.3 release has six tools. [README.md](README.md) gives the download, its checksum and the client configuration for Claude Desktop and Cursor. It needs Node.js 22 or later and reads the key from the `THERUNDOWN_API_KEY` environment variable.
+The same 87 tools run over stdio from a clone of this repository. You need Node.js 22 or later:
+
+```sh
+git clone https://github.com/TheRundown/data-mcp
+cd data-mcp
+npm ci --ignore-scripts
+```
+
+Configure the client to run `node /absolute/path/to/data-mcp/server.mjs` with the key in the `THERUNDOWN_API_KEY` environment variable. [README.md](README.md) has the configuration for Claude Desktop and Cursor.
 
 There is no published npm package.
