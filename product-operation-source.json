@@ -682,7 +682,7 @@
       "method": "GET",
       "path": "/api/v2/sports/events/{date}",
       "summary": "Get events across sports for a date",
-      "description": "Returns every game of the named sports on one date, with scores, teams and prices. It has no market or book filter, so a busy day can be many megabytes. To choose markets or books, call v2GetEventsBySportAndDate for each sport. To list games without prices, call list_events.",
+      "description": "Returns every game of the named sports on one date, with scores, teams and prices. Name the markets and books you need with market_ids and affiliate_ids: without them a busy day can be many megabytes. To list games without prices, call list_events.",
       "parameters": [
         {
           "name": "date",
@@ -710,6 +710,34 @@
             "default": 0
           },
           "description": "UTC offset in **minutes** for the date boundary. Use `300` for US Central, `240` for Eastern, `360` for Mountain, `420` for Pacific. Without this, the API day boundary is midnight UTC."
+        },
+        {
+          "name": "market_ids",
+          "in": "query",
+          "schema": {
+            "type": "string"
+          },
+          "description": "Comma-separated market IDs, at most 12. Defaults to 1,2,3 (moneyline, spread, total), plus 563 for soccer and the NHL."
+        },
+        {
+          "name": "affiliate_ids",
+          "in": "query",
+          "schema": {
+            "type": "string"
+          },
+          "description": "Comma-separated sportsbook IDs. Defaults to every book the plan includes."
+        },
+        {
+          "name": "main_line",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "true",
+              "false"
+            ]
+          },
+          "description": "Set to true for open main lines only. Defaults to false, which adds alternate and closed lines."
         }
       ],
       "request_body": null,

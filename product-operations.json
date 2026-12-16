@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "2099f2e4774ad4959e326519ebdab8acf5fa9baa969f8903685e76aec50a19d6",
+  "source_sha256": "f735b96f01f75920011528ead82064b71553a8e52d4d6daed37b9c2ebef68f69",
   "fixed_origin": "https://therundown.io",
   "affiliate_exclusions": [
     27
@@ -1095,7 +1095,7 @@
       "method": "GET",
       "path": "/api/v2/sports/events/{date}",
       "title": "Get events across sports for a date",
-      "description": "Get events across sports for a date Returns every game of the named sports on one date, with scores, teams and prices. It has no market or book filter, so a busy day can be many megabytes. To choose markets or books, call v2GetEventsBySportAndDate for each sport. To list games without prices, call list_events. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get events across sports for a date Returns every game of the named sports on one date, with scores, teams and prices. Name the markets and books you need with market_ids and affiliate_ids: without them a busy day can be many megabytes. To list games without prices, call list_events. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "date",
@@ -1136,6 +1136,61 @@
             "maximum": 840
           },
           "description": "UTC offset in **minutes** for the date boundary. Use `300` for US Central, `240` for Eastern, `360` for Mountain, `420` for Pacific. Without this, the API day boundary is midnight UTC.",
+          "required": false
+        },
+        {
+          "name": "market_ids",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "csv": {
+              "type": "integer",
+              "maxItems": 12,
+              "minimum": 1,
+              "maximum": 2147483647,
+              "unique": true,
+              "excludedValues": []
+            }
+          },
+          "description": "Comma-separated market IDs, at most 12. Defaults to 1,2,3 (moneyline, spread, total), plus 563 for soccer and the NHL.",
+          "required": false
+        },
+        {
+          "name": "affiliate_ids",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "csv": {
+              "type": "integer",
+              "maxItems": 10,
+              "minimum": 1,
+              "maximum": 2147483647,
+              "unique": true,
+              "excludedValues": [
+                27
+              ],
+              "zeroSentinelOnly": false
+            }
+          },
+          "description": "Comma-separated sportsbook IDs. Defaults to every book the plan includes.",
+          "required": false
+        },
+        {
+          "name": "main_line",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "true",
+              "false"
+            ],
+            "maxLength": 256
+          },
+          "description": "Set to true for open main lines only. Defaults to false, which adds alternate and closed lines.",
           "required": false
         }
       ],
