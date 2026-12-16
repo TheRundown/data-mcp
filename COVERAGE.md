@@ -1,6 +1,6 @@
 # Product API coverage (0.4.0)
 
-Source coverage is not a claim of deployment or directory approval. A live check on 2026-11-27 found version 0.4.0 with 85 tools on the hosted endpoint, under the same names this source registers. The 2026-10-03 proof that found version 0.3.0 with six tools is historical. A private ChatGPT connection is incomplete delivery.
+Source coverage is not a claim of deployment or directory approval. A live check on 2026-12-15 found 87 tools on the hosted endpoint, all read-only, under the same names this source registers. A private ChatGPT connection is incomplete delivery.
 
 Version 0.4.0 source tree registers 87 public tools by default: six convenience tools, 78 public REST operations and three real WebSocket captures (five additional hedge tools remain implemented in source behind an opt-in server flag and are hidden from the public catalog). Private/admin, internal push/assistant and account mutation routes are excluded. Aff27 OFF; #11832 HOLD (experimental propposev excluded).
 

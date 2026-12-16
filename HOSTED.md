@@ -84,7 +84,7 @@ ChatGPT and other OAuth clients. Its protected resource is exactly
 `https://mcp.therundown.io/oauth/mcp`, authorization server is
 `https://auth.therundown.io`, and required scope is `mcp:read`. Clients use a
 preregistered OAuth client and the authorization server's metadata; this adapter
-does not implement dynamic client registration. Its six tool descriptors
+does not implement dynamic client registration. Its tool descriptors
 advertise `oauth2` with scope `mcp:read` at the top level and in `_meta`.
 
 An operator enables this route with a secret injected into
@@ -139,9 +139,8 @@ oversized responses return `503`. Exchange errors never expose response bodies,
 tokens, delegated credentials, or the service secret. Product entitlements,
 usage, and errors still come from the source tools and Product API.
 
-The local ZIP exporter excludes the HTTP listener and OAuth exchange helper;
-starting `server.mjs` continues to use stdio only. Network access is still
-needed for Product API reads.
+Starting `server.mjs` uses stdio only, without the HTTP listener or the OAuth
+exchange helper. Product API reads still need network access.
 
 ## Container packaging
 

@@ -2,40 +2,37 @@
 
 > This is the official TheRundown source repository. `aigeon-ai/therundown` is unofficial.
 
-Version 0.4.0 is released; the hosted server at `https://mcp.therundown.io/mcp` reports it. By default this source tree registers 87 public read-only tools: 78 public REST operation tools (including zero-datapoint `v2GetOddsSample`, fair-value consensus, and cross-venue dislocations), three bounded actual WebSocket capture tools, and six existing convenience tools. It uses the official MCP SDK and Node.js 22+. [COVERAGE.md](COVERAGE.md) lists exact routes, aliases, retired/private exclusions and transport limits.
+This server gives AI assistants read-only access to TheRundown's Product API. It has 87 tools: 78 for public REST operations, three that record a few seconds of a live WebSocket stream, and six shortcuts for common questions. [COVERAGE.md](COVERAGE.md) lists them.
 
-The hosted account connection is `https://mcp.therundown.io/oauth/mcp`; legacy `/` and `/mcp` accept Product API keys in authenticated headers.
+Listing the tools needs no key and makes no Product API call. Every data tool needs your API key or a connected account. Keep credentials out of prompts, URLs, source code and logs.
 
-On 2026-11-27, public initialize and `tools/list` metadata at `https://mcp.therundown.io/mcp` reported v0.4.0 and 85 tools, all annotated read-only, and the 85 names matched the tools this source registers; that check made zero Product calls. Three read-only tool calls with an API key returned Product data the same day. This does not verify the exact source/image commit, every tool's Product behavior, OAuth, or directory approval. The same metadata was first recorded on 2026-10-28. An earlier live check on 2026-10-03 reported v0.3.0 and six tools; that inventory is historical. Current discovery metadata is at [therundown.io/.well-known/mcp.json](https://therundown.io/.well-known/mcp.json). A personal connection is not a directory listing. The separate documentation MCP at `https://docs.therundown.io/mcp` cannot return Product prices.
+## Hosted server
 
-ChatGPT uses Streamable HTTP. Each capture opens a real upstream WebSocket, observes at most five seconds / 50 messages / 256 KiB, then closes. It is not a continuous background feed. See [COVERAGE.md](COVERAGE.md) for channel, snapshot and resume limits, and [HOSTED.md](HOSTED.md) for deployment requirements.
+- `https://mcp.therundown.io/mcp` takes your API key in the `X-TheRundown-Key` header.
+- `https://mcp.therundown.io/oauth/mcp` takes a connected TheRundown account.
 
-Anonymous metadata and ping make no Product calls. Every data tool requires local key authentication or the connected account on the OAuth route. Keep credentials out of prompts, URLs, source, logs and browser bundles.
+The [setup guide](https://docs.therundown.io/data-mcp) has the steps for each client. [HOSTED.md](HOSTED.md) is for running the HTTP adapter yourself. The documentation MCP at `https://docs.therundown.io/mcp` is a separate server and cannot return prices.
 
-The historical source ZIP below remains 0.2.3, with six tools, and does not include the 0.4.0 tools. There is no published npm package. That ZIP is stdio-only; `npm start` does not start the HTTP adapter.
+## Local server
 
-Download the [versioned source bundle](https://therundown.io/downloads/therundown-data-mcp-0.2.3.zip), verify its [SHA-256 checksum](https://therundown.io/downloads/therundown-data-mcp-0.2.3.sha256), and extract it. The official ZIP is 41,072 bytes and its SHA-256 is `cb0a0841aa040f049ffddec5b5fa2436cb9de721a30a3bd53270132db7204025`. The [ZIP manifest](releases/0.2.3/MANIFEST.json) verifies every bundled source file. The ZIP README is generated from [BUNDLE-README.md](BUNDLE-README.md); this repository README also includes repository setup material. From the extracted ZIP directory:
-
-```sh
-npm ci --ignore-scripts
-npm test
-```
-
-To run the checked-out source instead, use Node.js 22+ from this repository:
+The same tools run on your computer over stdio. You need Node.js 22 or later:
 
 ```sh
+git clone https://github.com/TheRundown/data-mcp
+cd data-mcp
 npm ci --ignore-scripts
-npm test
 ```
 
-For Claude Desktop's manual local configuration, add this to `claude_desktop_config.json` where supported and restart the client. Use absolute Node 22+ and server paths; this source ZIP is not a `.mcpb` desktop extension:
+Without git, download the [source as a ZIP](https://github.com/TheRundown/data-mcp/archive/refs/heads/main.zip). To update, pull or download again and repeat `npm ci`. There is no npm package, and this is not a `.mcpb` desktop extension.
+
+For Claude Desktop, add this to `claude_desktop_config.json` and restart it. Use absolute paths:
 
 ```json
 {
   "mcpServers": {
     "therundown-data": {
       "command": "/absolute/path/to/node",
-      "args": ["/absolute/path/to/therundown-data-mcp-0.2.3/server.mjs"],
+      "args": ["/absolute/path/to/data-mcp/server.mjs"],
       "env": { "THERUNDOWN_API_KEY": "YOUR_API_KEY" }
     }
   }
@@ -50,7 +47,7 @@ For Cursor, use the global `~/.cursor/mcp.json` and make the key available in th
     "therundown-data": {
       "type": "stdio",
       "command": "/absolute/path/to/node",
-      "args": ["/absolute/path/to/therundown-data-mcp-0.2.3/server.mjs"],
+      "args": ["/absolute/path/to/data-mcp/server.mjs"],
       "env": { "THERUNDOWN_API_KEY": "${env:THERUNDOWN_API_KEY}" }
     }
   }
@@ -61,7 +58,7 @@ Client references: [local MCP servers](https://modelcontextprotocol.io/docs/deve
 
 Replace the path and key locally. Use your client's secret storage or inherited environment when available. Do not commit a filled-in client config. The server reads `THERUNDOWN_API_KEY` from its process environment and sends it only as `X-TheRundown-Key`; keys are never accepted as tool arguments. `stdout` contains only MCP protocol messages. Without a key, the process stays available for MCP metadata discovery and returns a sanitized `missing_credentials` error for Product tool calls without making a network request.
 
-The original six convenience tools are:
+The six shortcuts are:
 
 | Tool | What it does | When not to use it for discovery |
 | --- | --- | --- |
@@ -91,7 +88,7 @@ With an eligible key, `THERUNDOWN_SMOKE_LIVE=1 npm run smoke` also requests live
 
 Usage, API plan delays, and entitlements apply to every request. Catalog, date-market, event, and main-line pages paginate locally, so each page refetches a snapshot and is separately metered. `list_futures` uses the API's upstream opaque cursor and page limit; each cursor page is still a metered request and is only a partial competition listing when `has_more` is true. Results expose safe source URLs, retrieval timestamps, API usage headers, and per-price `updated_at`; a retrieval timestamp is not evidence that a price is fresh.
 
-## Agent brief and errors (since 0.2.1)
+## Agent brief and errors
 
 Read `therundown://brief` through MCP resources for the current Build with AI
 rules and first conversation. Initialization returns the same instructions;
