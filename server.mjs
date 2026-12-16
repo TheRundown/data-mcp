@@ -325,7 +325,7 @@ function mainLineRows(event, args) {
   return rows;
 }
 
-async function readBoundedJson(response, maxBytes = MAX_RESPONSE_BYTES) {
+export async function readBoundedJson(response, maxBytes = MAX_RESPONSE_BYTES) {
   if (!response.body) throw new ApiError('invalid_response', 'The API returned no response body.');
   const chunks = [];
   let size = 0;
@@ -408,6 +408,7 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
       headers: { 'X-TheRundown-Key': apiKey, Accept: 'application/json', ...(body && { 'Content-Type': 'application/json' }) },
       body: JSON.stringify(body),
       redirect: 'error',
+      // `signal` already contains requestSignal. Given twice, Node 22 keeps about 1.5 KB of memory for every request.
       signal: AbortSignal.any([AbortSignal.timeout(timeoutMs), signal]),
     });
     const usage = Object.fromEntries(USAGE_HEADERS
