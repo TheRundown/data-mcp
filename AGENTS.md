@@ -28,9 +28,9 @@ Use IDs from current API responses rather than guessing them. Exclude retired af
 
 Keep `THERUNDOWN_API_KEY` in the local environment or a client secret mechanism, and send it only in `X-TheRundown-Key`. Do not place real keys in prompts, source files, URLs, examples, logs, or client bundles. Respect plan entitlements, data delay, `X-Datapoints` usage, and `Retry-After`; read-only calls can be billed. Keep requests bounded and do not retry automatically after errors.
 
-Version 0.4.0 registers 87 public tools by default: six convenience tools, 78 public REST operations and three bounded actual WebSocket captures. Read [COVERAGE.md](COVERAGE.md) and the static catalog before extending it. Prefer V2; V1 is available for legacy contracts. Aliases map to canonical tools; retired/private/admin endpoints remain excluded. Source coverage is distinct from deployment and directory approval.
+There are 87 tools: six shortcuts, 78 REST operations and three live captures. [COVERAGE.md](COVERAGE.md) lists them. Prefer V2; V1 is for existing integrations.
 
-Live captures use HTTPS MCP externally and authenticated WebSockets upstream. Each call closes after at most five seconds / 50 messages / 256 KiB, with separate bounded handshake/close. There is no background stream or automatic reconnect. Only plays supports durable resume; stats needs a REST baseline. Preserve incomplete snapshots/replays and actual gap evidence.
+A live capture records at most 5 seconds, 50 frames or 256 KiB, and then closes its stream. Nothing keeps running and nothing reconnects. Report its `incomplete` and `gaps` fields. Only plays can resume; stats need a REST call for the starting values.
 
 Prematch markets `1`, `2`, and `3` are distinct from live variants `41`, `42`,
 and `43`; request live variants explicitly. Dated event reads default to
@@ -44,6 +44,5 @@ market, or exchange prices into best-price, consensus, edge, or value
 calculations.
 
 Read `therundown://brief` for the same rules and the first-conversation prompt
-in MCP clients. Since 0.2.1, the source exposes this resource without a Product API
-request. Treat `null` error details as unknown. Keep an empty result's request
-scope and distinguish an out-of-range page from an empty slate.
+in MCP clients. Reading it makes no API call. Treat `null` error details as
+unknown. Keep an empty result's request scope and distinguish an out-of-range page from an empty slate.
