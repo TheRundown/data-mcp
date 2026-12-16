@@ -7,7 +7,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { createHostedServer } from '../hosted.mjs';
 import { ALL_TOOL_NAMES, HIDDEN_HEDGE_TOOLS, TOOL_NAMES } from '../server.mjs';
 import { OAUTH_RESOURCE, OAUTH_EXCHANGE_URL, OAUTH_METADATA_PATH, OAUTH_ISSUER, exchangeOAuthCredential } from '../oauth.mjs';
-import WebSocket, { WebSocketServer } from 'ws';
+import { streamServer } from './stream-server.mjs';
 
 const KEY_A = 'synthetic-tenant-alpha';
 const KEY_B = 'synthetic-tenant-bravo';
@@ -87,8 +87,7 @@ async function rawRequest(origin, { method = 'POST', headers = {}, body, path = 
 }
 
 function unfinishedRequest(origin, key) {
-  let complete;
-  const finished = new Promise((resolve) => { complete = resolve; });
+  const finished = Promise.withResolvers();
   const req = httpRequest(`${origin}/mcp`, {
     method: 'POST', headers: {
       accept: 'application/json, text/event-stream', 'content-type': 'application/json',
@@ -97,11 +96,11 @@ function unfinishedRequest(origin, key) {
     },
   }, (res) => {
     res.resume();
-    res.once('end', () => complete(res.statusCode));
+    res.once('end', () => finished.resolve(res.statusCode));
   });
-  req.on('error', () => complete(null));
+  req.on('error', () => finished.resolve(null));
   req.write('{"jsonrpc":');
-  return { req, finished };
+  return { req, finished: finished.promise };
 }
 
 async function withClient(origin, callback, key) {
@@ -114,6 +113,23 @@ async function withClient(origin, callback, key) {
   } finally {
     await Promise.allSettled([client.close(), transport.close()]);
   }
+}
+
+// Sends a request until the server has room for it. A place becomes free a moment after the request that held it ends.
+async function whenFree(send) {
+  for (let attempt = 1; ; attempt += 1) {
+    const answer = await send();
+    if (answer.status !== 429 || attempt === 1000) return answer;
+  }
+}
+
+// Takes over the timers of `ms` milliseconds, and returns their callbacks so that a test can let the time pass.
+function heldTimers(t, ms) {
+  const { setTimeout: real } = globalThis;
+  const held = [];
+  t.mock.method(globalThis, 'setTimeout', (callback, delay, ...args) => (
+    delay === ms ? void held.push(callback) : real(callback, delay, ...args)));
+  return held;
 }
 
 function callSports() {
@@ -347,12 +363,11 @@ test('CORS preflight accepts only the configured origin, POST, and known MCP cre
 
 test('one key runs eight requests at once, and a ninth does not take the place of another key', async () => {
   let running = 0;
-  let complete;
-  const hold = new Promise((resolve) => { complete = resolve; });
+  const hold = Promise.withResolvers();
   const service = await hosted(async (_url, options) => {
     if (options.headers['X-TheRundown-Key'] === KEY_A) {
       running += 1;
-      await hold;
+      await hold.promise;
     }
     return response({ sports: [] });
   });
@@ -365,7 +380,7 @@ test('one key runs eight requests at once, and a ninth does not take the place o
     const { data } = (await busy.json()).error;
     assert.deepEqual([data.limit_reason, data.retry_after, data.remaining_points, data.plan], ['mcp_capacity', 1, null, null]);
     assert.equal((await post(service.origin, { key: KEY_B, body: callSports() })).status, 200);
-    complete();
+    hold.resolve();
     for (const call of calls) assert.equal((await call).status, 200);
     assert.equal((await post(service.origin, { body: callSports() })).status, 200);
   } finally {
@@ -374,20 +389,18 @@ test('one key runs eight requests at once, and a ninth does not take the place o
 });
 
 test('process-wide concurrent requests return 429 without queueing at the configured cap', async () => {
-  let release;
-  const started = new Promise((resolve) => { release = resolve; });
-  let complete;
-  const hold = new Promise((resolve) => { complete = resolve; });
+  const started = Promise.withResolvers();
+  const hold = Promise.withResolvers();
   const service = await hosted(async () => {
-    release();
-    await hold;
+    started.resolve();
+    await hold.promise;
     return response({ sports: [] });
   }, { maxConcurrent: 1 });
   try {
     const first = post(service.origin, { body: callSports() });
-    await started;
+    await started.promise;
     assert.equal((await post(service.origin, { key: KEY_B, body: callSports() })).status, 429);
-    complete();
+    hold.resolve();
     assert.equal((await first).status, 200);
   } finally {
     await service.close();
@@ -396,27 +409,19 @@ test('process-wide concurrent requests return 429 without queueing at the config
 
 test('unfinished authenticated and anonymous bodies hold capacity until cancellation', async () => {
   let reads = 0;
-  const service = await hosted(async () => { reads += 1; return response({ sports: [] }); }, {
-    maxConcurrent: 1, requestTimeoutMs: 2_000,
-  });
+  const service = await hosted(async () => { reads += 1; return response({ sports: [] }); }, { maxConcurrent: 1 });
   try {
     for (const key of [KEY_A, undefined]) {
+      const arrived = once(service.server, 'request');
       const stalled = unfinishedRequest(service.origin, key);
       try {
-        await new Promise((resolve) => setTimeout(resolve, 25));
+        await arrived;
         assert.equal((await post(service.origin, { key: KEY_B })).status, 429);
         assert.equal((await postJson(service.origin)).status, 429);
       } finally {
         stalled.req.destroy();
       }
-      let ready = false;
-      for (let attempt = 0; attempt < 30; attempt += 1) {
-        const result = await postJson(service.origin);
-        if (result.status === 200) { ready = true; break; }
-        assert.equal(result.status, 429);
-        await new Promise((resolve) => setTimeout(resolve, 10));
-      }
-      assert.equal(ready, true, 'cancelled body did not release capacity');
+      assert.equal((await whenFree(() => postJson(service.origin))).status, 200);
     }
     assert.equal(reads, 0);
   } finally {
@@ -424,138 +429,20 @@ test('unfinished authenticated and anonymous bodies hold capacity until cancella
   }
 });
 
-test('anonymous unfinished bodies share the request deadline without calling the Product API', async () => {
+test('anonymous unfinished bodies share the request deadline without calling the Product API', { timeout: 10_000 }, async (t) => {
+  const deadlines = heldTimers(t, 4321);
   let reads = 0;
-  const service = await hosted(async () => { reads += 1; return response({ sports: [] }); }, {
-    requestTimeoutMs: 100,
-  });
+  const service = await hosted(async () => { reads += 1; return response({ sports: [] }); }, { requestTimeoutMs: 4321 });
+  const arrived = once(service.server, 'request');
   const stalled = unfinishedRequest(service.origin);
   try {
-    const status = await Promise.race([
-      stalled.finished,
-      new Promise((_, reject) => setTimeout(() => reject(new Error('body deadline exceeded')), 2_000)),
-    ]);
-    assert.equal(status, 408);
+    await arrived;
+    deadlines[0]();
+    assert.equal(await stalled.finished, 408);
     assert.equal((await postJson(service.origin)).status, 200);
     assert.equal(reads, 0);
   } finally {
     stalled.req.destroy();
-    await service.close();
-  }
-});
-
-test('client cancellation aborts upstream work and does not release its slot until abort settles', async () => {
-  let began;
-  const upstreamBegan = new Promise((resolve) => { began = resolve; });
-  let aborted;
-  const upstreamAborted = new Promise((resolve) => { aborted = resolve; });
-  let calls = 0;
-  const service = await hosted((_url, options) => {
-    calls += 1;
-    if (calls > 1) return Promise.resolve(response({ sports: [] }));
-    return new Promise((_resolve, reject) => {
-      began();
-      options.signal.addEventListener('abort', () => {
-        aborted();
-        setTimeout(() => reject(new DOMException('Aborted', 'AbortError')), 25);
-      }, { once: true });
-    });
-  }, { maxConcurrent: 1, requestTimeoutMs: 2_000 });
-  try {
-    const cancelled = httpRequest(`${service.origin}/mcp`, {
-      method: 'POST', headers: {
-        accept: 'application/json, text/event-stream', 'content-type': 'application/json',
-        'mcp-protocol-version': '2025-11-25', 'X-TheRundown-Key': KEY_A,
-      },
-    });
-    cancelled.on('error', () => {});
-    cancelled.end(JSON.stringify(callSports()));
-    await upstreamBegan;
-    cancelled.destroy();
-    await upstreamAborted;
-    // The rejection is intentionally delayed. The semaphore must remain held
-    // until the aborted upstream fetch settles, rather than freeing on socket close.
-    assert.equal((await post(service.origin, { body: callSports() })).status, 429);
-    await new Promise((resolve) => setTimeout(resolve, 40));
-    assert.equal((await post(service.origin, { body: callSports() })).status, 200);
-  } finally {
-    await service.close();
-  }
-});
-
-test('slow body upload and upstream work share one total request deadline', { timeout: 2_000 }, async () => {
-  let began;
-  const upstreamBegan = new Promise((resolve) => { began = resolve; });
-  let aborted;
-  const upstreamAborted = new Promise((resolve) => { aborted = resolve; });
-  const service = await hosted((_url, options) => new Promise((_resolve, reject) => {
-    began();
-    options.signal.addEventListener('abort', () => {
-      aborted();
-      reject(new DOMException('Aborted', 'AbortError'));
-    }, { once: true });
-  }), { requestTimeoutMs: 500 });
-  const body = JSON.stringify(callSports());
-  const started = performance.now();
-  const request = httpRequest(`${service.origin}/mcp`, {
-    method: 'POST', headers: {
-      accept: 'application/json, text/event-stream', 'content-type': 'application/json',
-      'content-length': Buffer.byteLength(body),
-      'mcp-protocol-version': '2025-11-25', 'X-TheRundown-Key': KEY_A,
-    },
-  }, (res) => res.resume());
-  request.on('error', () => {});
-  request.write(body.slice(0, 1));
-  const upload = setTimeout(() => request.end(body.slice(1)), 350);
-  try {
-    await upstreamBegan;
-    await Promise.race([
-      upstreamAborted,
-      new Promise((_, reject) => setTimeout(() => reject(new Error('total request deadline exceeded')), 750)),
-    ]);
-    assert.ok(performance.now() - started < 750, 'body upload must not grant a second full upstream deadline');
-  } finally {
-    clearTimeout(upload);
-    request.destroy();
-    await service.close();
-  }
-});
-
-test('timeout cancels an open upstream response body and holds its slot until cancellation settles', async () => {
-  let bodyStarted;
-  const started = new Promise((resolve) => { bodyStarted = resolve; });
-  let bodyCancelled;
-  const cancelled = new Promise((resolve) => { bodyCancelled = resolve; });
-  let calls = 0;
-  const service = await hosted(() => {
-    calls += 1;
-    if (calls > 1) return Promise.resolve(response({ sports: [] }));
-    let sent = false;
-    return Promise.resolve(new Response(new ReadableStream({
-      pull(controller) {
-        if (!sent) {
-          sent = true;
-          controller.enqueue(new TextEncoder().encode('{"sports":'));
-          bodyStarted();
-          return;
-        }
-        return new Promise(() => {});
-      },
-      cancel() {
-        bodyCancelled();
-        return new Promise((resolve) => setTimeout(resolve, 30));
-      },
-    }), { headers: { 'content-type': 'application/json' } }));
-  }, { maxConcurrent: 1, requestTimeoutMs: 20 });
-  try {
-    const first = post(service.origin, { body: callSports() });
-    await started;
-    await cancelled;
-    assert.equal((await post(service.origin, { body: callSports() })).status, 429);
-    await new Promise((resolve) => setTimeout(resolve, 45));
-    assert.equal((await first).status, 200);
-    assert.equal((await post(service.origin, { body: callSports() })).status, 200);
-  } finally {
     await service.close();
   }
 });
@@ -566,6 +453,9 @@ const EXCHANGE_SECRET = 'synthetic-service-secret';
 // Citizen wraps the complete Django signed blob (including its colon
 // separators) in base64url; Product verifies the resulting signature.
 const DELEGATED_KEY = `mcp1.${Buffer.from('{"scope":"mcp:read"}:1wABC:offline-signature').toString('base64url')}`;
+const CAPTURE = { jsonrpc: '2.0', id: 'capture-proof', method: 'tools/call', params: {
+  name: 'capture_market_stream', arguments: { filters: { event_ids: ['event-1'], market_ids: [1], affiliate_ids: [19] }, duration_ms: 4999 },
+} };
 const ACCOUNT_A = '1234567890abcdef1234567890abcdef';
 const ACCOUNT_B = 'abcdef1234567890abcdef1234567890';
 
@@ -579,6 +469,15 @@ function exchangeResponse(body = exchangeBody(), options = {}) {
   return new Response(JSON.stringify(body), {
     ...options, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...options.headers },
   });
+}
+
+// A JSON answer whose body never ends. `read` is called when the first part was read, `cancel` when the reader gives up.
+function openBody({ read, cancel }) {
+  return new Response(new ReadableStream({
+    start(controller) { controller.enqueue(new TextEncoder().encode('{')); },
+    pull() { read(); return new Promise(() => {}); },
+    cancel,
+  }), { headers: { 'content-type': 'application/json' } });
 }
 
 function oauthPost(origin, { token = OAUTH_TOKEN_A, headers = {}, ...options } = {}) {
@@ -806,8 +705,7 @@ test('OAuth refuses malformed, oversized, expired, long-lived or incorrectly sco
 });
 
 test('OAuth counts the requests of one account across its tokens, and other accounts stay isolated', async () => {
-  let complete;
-  const hold = new Promise((resolve) => { complete = resolve; });
+  const hold = Promise.withResolvers();
   let exchanges = 0;
   let products = 0;
   const service = await hosted(async (url, options) => {
@@ -816,7 +714,7 @@ test('OAuth counts the requests of one account across its tokens, and other acco
       return exchangeResponse(exchangeBody({ account_id: options.headers.Authorization.endsWith('other-account') ? ACCOUNT_B : ACCOUNT_A }));
     }
     products += 1;
-    if (products <= 8) await hold;
+    if (products <= 8) await hold.promise;
     return response({ sports: [] });
   }, { exchangeSecret: EXCHANGE_SECRET });
   try {
@@ -827,10 +725,10 @@ test('OAuth counts the requests of one account across its tokens, and other acco
     assert.equal((await oauthPost(service.origin, { token: OAUTH_TOKEN_B })).status, 429);
     assert.equal(products, 8, 'another token of the busy account does not reach Product');
     assert.equal((await oauthPost(service.origin, { token: 'other-account' })).status, 200);
-    complete();
+    hold.resolve();
     for (const call of calls) assert.equal((await call).status, 200);
     assert.equal((await oauthPost(service.origin, { token: OAUTH_TOKEN_B })).status, 200);
-  } finally { complete(); await service.close(); }
+  } finally { hold.resolve(); await service.close(); }
 });
 
 test('OAuth expiry rejects normalized invalid calendar dates even within the valid lifetime', async (t) => {
@@ -845,55 +743,16 @@ test('OAuth expiry rejects normalized invalid calendar dates even within the val
   assert.equal(valid.apiKey, DELEGATED_KEY);
 });
 
-test('Product body cancellation obeys the tool deadline before the longer hosted deadline', async (t) => {
-  const nativeTimeout = AbortSignal.timeout.bind(AbortSignal);
-  t.mock.method(AbortSignal, 'timeout', () => nativeTimeout(30));
-  let cancelledAt;
-  const service = await hosted(async (url) => {
-    if (String(url) === OAUTH_EXCHANGE_URL) return exchangeResponse();
-    return new Response(new ReadableStream({
-      start(controller) { controller.enqueue(new TextEncoder().encode('{"sports":')); },
-      cancel() { cancelledAt = performance.now(); },
-    }), { headers: { 'content-type': 'application/json' } });
-  }, { exchangeSecret: EXCHANGE_SECRET, requestTimeoutMs: 1000 });
+test('Product body cancellation obeys the tool deadline before the longer hosted deadline', { timeout: 10_000 }, async (t) => {
+  const tool = new AbortController();
+  t.mock.method(AbortSignal, 'timeout', () => tool.signal);
+  let cancelled = false;
+  const service = await hosted(async (url) => (String(url) === OAUTH_EXCHANGE_URL ? exchangeResponse() : openBody({
+    read: () => tool.abort(), cancel: () => { cancelled = true; },
+  })), { exchangeSecret: EXCHANGE_SECRET });
   try {
-    const began = performance.now();
-    const result = await oauthPost(service.origin);
-    await result.json();
-    assert.ok(cancelledAt !== undefined && cancelledAt - began < 500,
-      'the tool signal must cancel the underlying body without waiting for the hosted timer');
-  } finally { await service.close(); }
-});
-
-test('OAuth exchange response cancellation holds request capacity until the upstream cancellation settles', async () => {
-  let began;
-  const started = new Promise((resolve) => { began = resolve; });
-  let aborted;
-  const cancelled = new Promise((resolve) => { aborted = resolve; });
-  let exchanges = 0;
-  let products = 0;
-  const service = await hosted(async (url) => {
-    if (String(url) !== OAUTH_EXCHANGE_URL) { products += 1; return response({ sports: [] }); }
-    exchanges += 1;
-    if (exchanges > 1) return exchangeResponse();
-    let sent = false;
-    return new Response(new ReadableStream({
-      pull(controller) {
-        if (!sent) { sent = true; controller.enqueue(new TextEncoder().encode('{"api_key":')); began(); return; }
-        return new Promise(() => {});
-      },
-      cancel() { aborted(); return new Promise((resolve) => setTimeout(resolve, 40)); },
-    }), { headers: { 'content-type': 'application/json' } });
-  }, { exchangeSecret: EXCHANGE_SECRET, maxConcurrent: 1, requestTimeoutMs: 30 });
-  try {
-    const first = oauthPost(service.origin);
-    await started;
-    await cancelled;
-    assert.equal((await oauthPost(service.origin)).status, 429);
-    assert.equal((await first).status, 408);
-    await new Promise((resolve) => setTimeout(resolve, 50));
-    assert.equal((await oauthPost(service.origin)).status, 200);
-    assert.equal(products, 1);
+    await (await oauthPost(service.origin)).json();
+    assert.equal(cancelled, true);
   } finally { await service.close(); }
 });
 
@@ -925,103 +784,109 @@ test('OAuth works with the actual Streamable HTTP client and redacts delegated c
   } finally { await Promise.allSettled([client.close(), transport.close()]); await service.close(); }
 });
 
-test('OAuth client disconnect aborts exchange and holds its slot until the fetch settles', async () => {
-  let began;
-  const started = new Promise((resolve) => { began = resolve; });
-  let aborted;
-  const cancelled = new Promise((resolve) => { aborted = resolve; });
-  let exchanges = 0;
-  const service = await hosted((url, options) => {
-    if (String(url) !== OAUTH_EXCHANGE_URL) return Promise.resolve(response({ sports: [] }));
-    exchanges += 1;
-    if (exchanges > 1) return Promise.resolve(exchangeResponse());
-    return new Promise((_resolve, reject) => {
-      began();
-      options.signal.addEventListener('abort', () => {
-        aborted();
-        setTimeout(() => reject(new DOMException('Cancelled', 'AbortError')), 40);
-      }, { once: true });
-    });
-  }, { exchangeSecret: EXCHANGE_SECRET, maxConcurrent: 1 });
+// The first upstream request is the Product call on /mcp and the token exchange on /oauth/mcp.
+for (const [path, timedOut] of [['/mcp', 200], ['/oauth/mcp', 408]]) {
+  const hostedOnce = (first, options) => {
+    let calls = 0;
+    return hosted(async (url, init) => {
+      calls += 1;
+      if (calls === 1) return first(init);
+      return String(url) === OAUTH_EXCHANGE_URL ? exchangeResponse() : response({ sports: [] });
+    }, { exchangeSecret: EXCHANGE_SECRET, maxConcurrent: 1, ...options });
+  };
+
+  test(`${path}: a client that leaves aborts the upstream request, and its place stays taken until the abort settles`, async () => {
+    const started = Promise.withResolvers();
+    const aborted = Promise.withResolvers();
+    const service = await hostedOnce(({ signal }) => new Promise((_resolve, reject) => {
+      signal.addEventListener('abort', () => aborted.resolve(reject), { once: true });
+      started.resolve();
+    }));
+    const request = httpRequest(`${service.origin}${path}`, { method: 'POST', headers: {
+      accept: 'application/json, text/event-stream', 'content-type': 'application/json',
+      'mcp-protocol-version': '2025-11-25', Authorization: `Bearer ${OAUTH_TOKEN_A}`,
+    } });
+    request.on('error', () => {});
+    request.end(JSON.stringify(callSports()));
+    try {
+      await started.promise;
+      request.destroy();
+      const settle = await aborted.promise;
+      assert.equal((await oauthPost(service.origin, { path })).status, 429);
+      settle(new DOMException('Aborted', 'AbortError'));
+      assert.equal((await whenFree(() => oauthPost(service.origin, { path }))).status, 200);
+    } finally { request.destroy(); await service.close(); }
+  });
+
+  test(`${path}: the deadline cancels an open upstream body, and its place stays taken until the cancellation settles`, async (t) => {
+    const deadlines = heldTimers(t, 4321);
+    const reading = Promise.withResolvers();
+    const cancelled = Promise.withResolvers();
+    const settled = Promise.withResolvers();
+    const service = await hostedOnce(() => openBody({
+      read: reading.resolve, cancel: () => { cancelled.resolve(); return settled.promise; },
+    }), { requestTimeoutMs: 4321 });
+    try {
+      const first = oauthPost(service.origin, { path });
+      await reading.promise;
+      deadlines[0]();
+      await cancelled.promise;
+      assert.equal((await oauthPost(service.origin, { path })).status, 429);
+      settled.resolve();
+      assert.equal((await first).status, timedOut);
+      assert.equal((await whenFree(() => oauthPost(service.origin, { path }))).status, 200);
+    } finally { settled.resolve(); await service.close(); }
+  });
+}
+
+test('a slow upload, the OAuth exchange and the Product call share one deadline', async (t) => {
+  const deadlines = heldTimers(t, 4321);
+  const product = Promise.withResolvers();
+  const service = await hosted((url, { signal }) => {
+    if (String(url) === OAUTH_EXCHANGE_URL) return exchangeResponse();
+    product.resolve(signal);
+    return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+  }, { exchangeSecret: EXCHANGE_SECRET, requestTimeoutMs: 4321 });
+  const body = JSON.stringify(callSports());
+  const arrived = once(service.server, 'request');
   const request = httpRequest(`${service.origin}/oauth/mcp`, { method: 'POST', headers: {
-    accept: 'application/json, text/event-stream', 'content-type': 'application/json',
+    accept: 'application/json, text/event-stream', 'content-type': 'application/json', 'content-length': Buffer.byteLength(body),
     'mcp-protocol-version': '2025-11-25', Authorization: `Bearer ${OAUTH_TOKEN_A}`,
-  } });
+  } }, (res) => res.resume());
   request.on('error', () => {});
-  request.end(JSON.stringify(callSports()));
   try {
-    await started;
-    request.destroy();
-    await cancelled;
-    assert.equal((await oauthPost(service.origin)).status, 429);
-    await new Promise((resolve) => setTimeout(resolve, 60));
-    assert.equal((await oauthPost(service.origin)).status, 200);
+    request.write(body.slice(0, 1));
+    await arrived;
+    assert.equal(deadlines.length, 1);
+    request.end(body.slice(1));
+    const signal = await product.promise;
+    assert.equal(deadlines.length, 1);
+    assert.equal(signal.aborted, false);
+    deadlines[0]();
+    assert.equal(signal.aborted, true);
   } finally { request.destroy(); await service.close(); }
 });
 
-test('OAuth exchange and Product operation share the same total request deadline', async () => {
-  let began;
-  const started = new Promise((resolve) => { began = resolve; });
-  let aborted;
-  const cancelled = new Promise((resolve) => { aborted = resolve; });
-  const service = await hosted(async (url, options) => {
-    if (String(url) === OAUTH_EXCHANGE_URL) {
-      await new Promise((resolve) => setTimeout(resolve, 150));
-      return exchangeResponse();
-    }
-    began();
-    return new Promise((_resolve, reject) => {
-      options.signal.addEventListener('abort', () => { aborted(); reject(new DOMException('Timed out', 'AbortError')); }, { once: true });
-    });
-  }, { exchangeSecret: EXCHANGE_SECRET, requestTimeoutMs: 250 });
-  try {
-    const before = performance.now();
-    const first = oauthPost(service.origin);
-    await started;
-    await cancelled;
-    assert.ok(performance.now() - before < 380, 'exchange must not grant a second full Product deadline');
-    await first;
-  } finally { await service.close(); }
-});
-
 test('hosted OAuth live capture uses only the delegated header and closes its real socket before success', async (t) => {
-  const seen = [];
-  const peers = new WebSocketServer({ port: 0, host: '127.0.0.1' });
-  await once(peers, 'listening');
-  const upstreamPort = peers.address().port;
-  let sockets = 0;
-  peers.on('connection', (peer, request) => {
-    sockets += 1;
-    seen.push(request.headers);
+  const durations = heldTimers(t, 4999);
+  const captures = [];
+  const { WebSocketImpl, seen } = await streamServer(t, (peer, request) => {
+    captures.push({ peer, headers: request.headers });
     peer.send(JSON.stringify({ type: 'delta', affiliate_id: 19, price: 110,
       source_id: 'public-source', label: DELEGATED_KEY, api_key: 'private-field' }));
-  });
-  class LocalSocket extends WebSocket {
-    constructor(url, options) {
-      const target = new URL(url);
-      assert.equal(target.origin, 'wss://therundown.io');
-      super(`ws://127.0.0.1:${upstreamPort}${target.pathname}${target.search}`, options);
-    }
-  }
+  }, { quiet: () => durations[0]() });
   let exchanges = 0;
   const service = await hosted(async (url) => {
     assert.equal(String(url), OAUTH_EXCHANGE_URL);
     exchanges += 1;
     return exchangeResponse();
-  }, { exchangeSecret: EXCHANGE_SECRET, WebSocketImpl: LocalSocket });
-  t.after(async () => {
-    await service.close();
-    for (const peer of peers.clients) peer.terminate();
-    await new Promise((resolve) => peers.close(resolve));
-  });
-  const body = { jsonrpc: '2.0', id: 'capture-proof', method: 'tools/call', params: {
-    name: 'capture_market_stream', arguments: { filters: { event_ids: ['event-1'], market_ids: [1], affiliate_ids: [19] }, duration_ms: 20 },
-  } };
-  const anonymous = await oauthPost(service.origin, { token: null, body });
+  }, { exchangeSecret: EXCHANGE_SECRET, WebSocketImpl });
+  t.after(service.close);
+  const anonymous = await oauthPost(service.origin, { token: null, body: CAPTURE });
   assert.equal((await anonymous.json()).result.isError, true);
-  assert.equal(sockets, 0);
+  assert.equal(seen.length, 0);
   assert.equal(exchanges, 0);
-  const response = await oauthPost(service.origin, { body });
+  const response = await oauthPost(service.origin, { body: CAPTURE });
   assert.equal(response.status, 200);
   const result = (await response.json()).result;
   assert.equal(result.isError, undefined);
@@ -1031,49 +896,32 @@ test('hosted OAuth live capture uses only the delegated header and closes its re
   assert.match(result.structuredContent.frames[0].label, /^\[redacted\]$/i);
   assert.equal(result.structuredContent.frames[0].api_key, undefined);
   assert.equal(exchanges, 1);
-  assert.equal(sockets, 1);
-  assert.equal(seen[0]['x-therundown-key'], DELEGATED_KEY);
-  assert.equal(seen[0].authorization, undefined);
-  assert.equal(seen[0]['x-therundown-mcp-service'], undefined);
-  for (const peer of peers.clients) assert.ok([WebSocket.CLOSING, WebSocket.CLOSED].includes(peer.readyState));
+  assert.equal(new URL(seen[0].url).origin, 'wss://therundown.io');
+  const [{ peer, headers }, ...more] = captures;
+  assert.equal(more.length, 0);
+  assert.equal(headers['x-therundown-key'], DELEGATED_KEY);
+  assert.equal(headers.authorization, undefined);
+  assert.equal(headers['x-therundown-mcp-service'], undefined);
+  assert.notEqual(peer.readyState, peer.OPEN);
 });
 
 test('hosted request timeout cancels a real live capture and releases account capacity', async (t) => {
-  const peers = new WebSocketServer({ port: 0, host: '127.0.0.1' });
-  await once(peers, 'listening');
-  const upstreamPort = peers.address().port;
-  let opened = 0;
-  peers.on('connection', () => { opened += 1; });
-  class LocalSocket extends WebSocket {
-    constructor(url, options) {
-      const target = new URL(url);
-      super(`ws://127.0.0.1:${upstreamPort}${target.pathname}${target.search}`, options);
-    }
-  }
+  const deadlines = heldTimers(t, 4321);
+  const closed = [];
+  const { WebSocketImpl } = await streamServer(t, (peer) => closed.push(once(peer, 'close')), { quiet: () => deadlines.at(-1)() });
   const service = await hosted(async () => exchangeResponse(), {
-    // Leave room for schema construction and the real handshake on a busy CI
-    // worker; the deadline must still interrupt the requested five-second read.
-    exchangeSecret: EXCHANGE_SECRET, WebSocketImpl: LocalSocket, requestTimeoutMs: 2000,
+    exchangeSecret: EXCHANGE_SECRET, WebSocketImpl, maxConcurrent: 1, requestTimeoutMs: 4321,
   });
-  t.after(async () => {
-    await service.close();
-    for (const peer of peers.clients) peer.terminate();
-    await new Promise((resolve) => peers.close(resolve));
-  });
-  const body = { jsonrpc: '2.0', id: 123, method: 'tools/call', params: {
-    name: 'capture_market_stream', arguments: { filters: { event_ids: ['event-1'], market_ids: [1], affiliate_ids: [19] }, duration_ms: 5000 },
-  } };
-  for (let run = 0; run < 2; run += 1) {
-    const start = Date.now();
-    const result = await oauthPost(service.origin, { body });
+  t.after(service.close);
+  for (let run = 1; run <= 2; run += 1) {
+    const result = await whenFree(() => oauthPost(service.origin, { body: CAPTURE }));
     assert.equal(result.status, 200);
     const value = (await result.json()).result;
     assert.equal(value.isError, true);
     assert.equal(value.structuredContent.error, 'request_aborted');
-    assert.ok(Date.now() - start < 4500);
-    for (const peer of peers.clients) assert.ok([WebSocket.CLOSING, WebSocket.CLOSED].includes(peer.readyState));
+    assert.equal(closed.length, run);
+    await closed[run - 1];
   }
-  assert.equal(opened, 2);
 });
 
 test('OAuth rejection by Product after a successful exchange still triggers linking without retry', async () => {

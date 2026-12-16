@@ -51,12 +51,11 @@ function jsonResult(result) {
 
 test('calls sent at once all run', async () => {
   let running = 0;
-  let complete;
-  const bothStarted = new Promise((resolve) => { complete = resolve; });
+  const bothStarted = Promise.withResolvers();
   await withServer(async () => {
     running += 1;
-    if (running === 2) complete();
-    await bothStarted;
+    if (running === 2) bothStarted.resolve();
+    await bothStarted.promise;
     return response({ sports: [] });
   }, async (client) => {
     const results = await Promise.all([1, 2].map(() => client.callTool({ name: 'list_sports', arguments: {} })));
@@ -941,19 +940,18 @@ test('timeout, cancellation, oversized body, and redirects remain bounded and sa
     assert.equal(textResult(result).includes(KEY), false);
   }, { timeoutMs: 5 });
 
-  let upstreamAborted = false;
-  await withServer(async (_url, options) => new Promise((_, reject) => {
-    options.signal.addEventListener('abort', () => {
-      upstreamAborted = true;
+  const caller = new AbortController();
+  const upstreamAborted = Promise.withResolvers();
+  await withServer(async (_url, { signal }) => new Promise((_, reject) => {
+    signal.addEventListener('abort', () => {
+      upstreamAborted.resolve();
       reject(new DOMException('cancelled', 'AbortError'));
     }, { once: true });
+    caller.abort();
   }), async (client) => {
-    const controller = new AbortController();
-    const pending = client.callTool({ name: 'list_sports', arguments: {} }, undefined, { signal: controller.signal });
-    setTimeout(() => controller.abort(), 10);
-    await assert.rejects(pending);
-  }, { timeoutMs: 100 });
-  assert.equal(upstreamAborted, true);
+    await assert.rejects(client.callTool({ name: 'list_sports', arguments: {} }, undefined, { signal: caller.signal }));
+    await upstreamAborted.promise;
+  });
 
   await withServer(async () => oversizedResponse(), async (client) => {
     const result = await client.callTool({ name: 'list_sports', arguments: {} });

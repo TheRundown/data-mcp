@@ -1,38 +1,18 @@
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { createServer } from 'node:http';
 import test from 'node:test';
-import WebSocket, { WebSocketServer } from 'ws';
+import WebSocket from 'ws';
 import { captureWebSocket, liveStreamSchemas, publicLiveStreamSchemas } from '../live-stream.mjs';
+import { streamServer } from './stream-server.mjs';
 
 const apiKey = 'isolated-product-key';
-const marketArgs = { filters: { event_ids: ['event-test'], market_ids: [1], affiliate_ids: [19] }, duration_ms: 20 };
+const marketArgs = { filters: { event_ids: ['event-test'], market_ids: [1], affiliate_ids: [19] } };
 const subscription = (id = 'p', channel = 'plays', params = { event_ids: ['event-test'] }) => ({ id, channel, params });
 
-async function fixture(t, connected, upgrade) {
-  const http = createServer();
-  const ws = new WebSocketServer({ noServer: true, perMessageDeflate: false });
-  http.on('upgrade', (request, socket, head) => {
-    if (upgrade) { upgrade(request, socket); return; }
-    ws.handleUpgrade(request, socket, head, (peer) => connected(peer, request));
-  });
-  await new Promise((resolve) => http.listen(0, '127.0.0.1', resolve));
-  t.after(async () => {
-    for (const peer of ws.clients) peer.terminate();
-    await new Promise((resolve) => ws.close(resolve));
-    http.closeAllConnections();
-    await new Promise((resolve) => http.close(resolve));
-  });
-  const port = http.address().port;
-  const seen = [];
-  class LocalWebSocket extends WebSocket {
-    constructor(url, options) {
-      seen.push({ url, options });
-      const fixed = new URL(url);
-      super(`ws://127.0.0.1:${port}${fixed.pathname}${fixed.search}`, options);
-    }
-  }
-  return { WebSocketImpl: LocalWebSocket, seen };
+// The clock stands still until nothing more is under way. Then the capture's time is up, unless `quiet` is given.
+function fixture(t, connected, { upgrade, quiet = () => t.mock.timers.tick(5000) } = {}) {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  return streamServer(t, connected, { upgrade, quiet });
 }
 
 test('strict four endpoint schemas reject arbitrary URL, credentials, unsafe scope, retired affiliate and unsupported replay', () => {
@@ -121,7 +101,7 @@ test('V1 and dedicated hedge are real endpoint captures with bounded typed query
     ['v1', { event_ids: ['event-test'], sport_ids: [4], affiliate_ids: [19], date: '2026-10-03' }],
     ['v2_hedge', { event_ids: ['event-test'], affiliate_ids: [19], sources: ['sportsbook'], include_live: true }],
   ]) {
-    const result = await captureWebSocket({ endpoint, apiKey, args: { filters, duration_ms: 10 } }, deps);
+    const result = await captureWebSocket({ endpoint, apiKey, args: { filters } }, deps);
     assert.equal(result.frames.length, 1);
     assert.equal(new URL(result.source_url).pathname, `/api/${endpoint === 'v1' ? 'v1/ws' : 'v2/ws/hedge'}`);
   }
@@ -142,7 +122,7 @@ test('multiplex sends actual subscribe/snapshot/resync/usage/unsubscribe and ret
     if (message.action === 'unsubscribe') peer.send(JSON.stringify({ type: 'unsubscribed', id: message.id }));
   }));
   const actions = [{ action: 'snapshot', id: 'p' }, { action: 'resync', id: 'p' }, { action: 'usage' }, { action: 'unsubscribe', id: 'p' }];
-  const result = await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription()], actions, duration_ms: 40 } }, deps);
+  const result = await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription()], actions } }, deps);
   assert.deepEqual(controls.map((item) => item.action), ['subscribe', ...actions.map((item) => item.action)]);
   assert(result.frames.some((frame) => frame.type === 'snapshot_complete'));
   assert(result.frames.some((frame) => frame.type === 'resync_ack'));
@@ -158,7 +138,7 @@ test('one snapshot completion cannot satisfy multiple requested snapshots or a m
     if (message.action === 'subscribe') peer.send(JSON.stringify({ type: 'subscribed', id: message.id }));
     else if (first) { first = false; peer.send(JSON.stringify({ type: 'snapshot_complete', id: message.id })); }
   }));
-  const result = await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription()], actions: [{ action: 'snapshot', id: 'p' }, { action: 'resync', id: 'p' }], duration_ms: 20 } }, deps);
+  const result = await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription()], actions: [{ action: 'snapshot', id: 'p' }, { action: 'resync', id: 'p' }] } }, deps);
   assert.deepEqual(result.snapshot_complete, []);
   assert(result.gaps.includes('snapshot_incomplete:p'));
   assert(result.gaps.includes('resync_incomplete:p'));
@@ -173,7 +153,7 @@ test('resume preserves actual plays cursor/control and explicitly marks truncate
     peer.send(JSON.stringify({ type: 'delta', id: 'p', sub_sequence: 1, data: { meta: { type: 'play' }, data: { event_id: 'event-test', sequence: 6 } } }));
     if (complete) peer.send(JSON.stringify({ type: 'resume_complete', id: 'p', cursors: { 'event-test': 6 } }));
   }));
-  const args = { subscriptions: [subscription('p', 'plays', { resume: { plays: { 'event-test': 5 } } })], duration_ms: 20 };
+  const args = { subscriptions: [subscription('p', 'plays', { resume: { plays: { 'event-test': 5 } } })] };
   const partial = await captureWebSocket({ endpoint: 'v2', apiKey, args }, deps);
   assert(partial.gaps.includes('resume_incomplete:p'));
   assert.equal(partial.incomplete, true);
@@ -217,7 +197,7 @@ test('per-channel options stay strict and numeric tool offset is serialized as t
     peer.send(JSON.stringify({ type: 'subscribed', id: message.id }));
     peer.send(JSON.stringify({ type: 'snapshot_complete', id: message.id }));
   }));
-  await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription('s', 'scores', { sport_ids: [4], date: '2026-10-03', offset: 300, snapshot: true })], duration_ms: 10 } }, deps);
+  await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription('s', 'scores', { sport_ids: [4], date: '2026-10-03', offset: 300, snapshot: true })] } }, deps);
   assert.equal(received[0].params.offset, '300');
   assert.equal(liveStreamSchemas.v2.safeParse({ subscriptions: [subscription('s', 'scores', { event_ids: ['event-test'], participant_type: 'TYPE_TEAM' })] }).success, false);
 });
@@ -245,25 +225,24 @@ test('deep malformed structure rejects safely; reserved subscription IDs do not 
   });
   await assert.rejects(captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs }, deps), { code: 'invalid_response' });
   deep = false;
-  const result = await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription('__proto__', 'plays', { resume: { plays: { 'event-test': 5 } } })], duration_ms: 10 } }, deps);
+  const result = await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription('__proto__', 'plays', { resume: { plays: { 'event-test': 5 } } })] } }, deps);
   assert.equal(Object.hasOwn(result.resume_complete, '__proto__'), true);
   assert.equal(Object.getPrototypeOf(result.resume_complete), Object.prototype);
 });
 
 test('frame limit counts filtered/control frames, closes actual socket and does not silently truncate snapshot', async (t) => {
-  let closed;
-  const close = new Promise((resolve) => { closed = resolve; });
+  const closed = Promise.withResolvers();
   const deps = await fixture(t, (peer) => {
-    peer.once('close', closed);
+    peer.once('close', closed.resolve);
     peer.send(JSON.stringify({ type: 'subscribed', id: 'p' }));
     peer.send(JSON.stringify({ type: 'snapshot', id: 'p', data: { events: [] } }));
     peer.send(JSON.stringify({ type: 'snapshot_complete', id: 'p' }));
   });
-  const result = await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription('p', 'plays', { event_ids: ['event-test'], snapshot: true })], max_frames: 2, duration_ms: 100 } }, deps);
+  const result = await captureWebSocket({ endpoint: 'v2', apiKey, args: { subscriptions: [subscription('p', 'plays', { event_ids: ['event-test'], snapshot: true })], max_frames: 2 } }, deps);
   assert.equal(result.received_frames, 2);
   assert.equal(result.stop_reason, 'frame_limit');
   assert(result.gaps.includes('snapshot_incomplete:p'));
-  await close;
+  await closed.promise;
 });
 
 test('oversized individual frame, invalid JSON and binary data return sanitized errors', async (t) => {
@@ -278,20 +257,20 @@ test('oversized individual frame, invalid JSON and binary data return sanitized 
   }
 });
 
-test('expiry and cancellation close quiet sockets; no persistent session leaks', async (t) => {
-  const deps = await fixture(t, () => {});
+test('expiry and cancellation close quiet sockets; no persistent session leaks', { timeout: 10_000 }, async (t) => {
   const controller = new AbortController();
-  const call = captureWebSocket({ endpoint: 'v2_markets', apiKey, args: { ...marketArgs, duration_ms: 5000 }, signal: controller.signal }, deps);
-  setTimeout(() => controller.abort(), 15);
-  await assert.rejects(call, { code: 'request_aborted' });
-  await assert.rejects(captureWebSocket({ endpoint: 'v2_markets', apiKey, args: { ...marketArgs, duration_ms: 5000 }, expiresAt: Date.now() + 20 }, deps), { code: 'credential_expired' });
+  let quiet = () => controller.abort();
+  const deps = await fixture(t, () => {}, { quiet: () => quiet() });
+  await assert.rejects(captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs, signal: controller.signal }, deps), { code: 'request_aborted' });
+  quiet = () => t.mock.timers.tick(5000);
+  await assert.rejects(captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs, expiresAt: Date.now() + 4000 }, deps), { code: 'credential_expired' });
 });
 
 test('HTTP401/403/429 and redirect handshake never read bodies or follow another origin', async (t) => {
   let status = 401;
-  const deps = await fixture(t, () => {}, (request, socket) => {
+  const deps = await fixture(t, () => {}, { upgrade: (request, socket) => {
     socket.end(`HTTP/1.1 ${status} Rejected\r\nContent-Length: 0\r\nRetry-After: 3\r\nLocation: https://evil.invalid/${apiKey}\r\n\r\n`);
-  });
+  } });
   for (status of [401, 403, 429, 302]) {
     await assert.rejects(captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs }, deps), (error) => error.status === (status === 302 ? 503 : status) && error.retryAfter === (status === 429 ? 3 : null) && !error.message.includes(apiKey));
   }
@@ -311,16 +290,19 @@ test('quiet window returns empty observation; non-acknowledging close is forcibl
   assert.equal(sockets[0].terminated, true);
 });
 
-test('stalled handshake is forcibly closed within the separate two-second connection budget', async () => {
+test('stalled handshake is forcibly closed within the separate two-second connection budget', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
   let terminated = false;
   class StalledSocket extends EventEmitter {
     constructor() { super(); this.readyState = WebSocket.CONNECTING; }
     terminate() { terminated = true; this.readyState = WebSocket.CLOSED; this.emit('close'); }
   }
-  const started = Date.now();
-  await assert.rejects(captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs }, { WebSocketImpl: StalledSocket }), { code: 'upstream_unavailable' });
+  const call = captureWebSocket({ endpoint: 'v2_markets', apiKey, args: marketArgs }, { WebSocketImpl: StalledSocket });
+  t.mock.timers.tick(1999);
+  assert(!terminated);
+  t.mock.timers.tick(1);
   assert(terminated);
-  assert(Date.now() - started < 3000);
+  await assert.rejects(call, { code: 'upstream_unavailable' });
 });
 
 test('cancellation or expiry during graceful closing discards the captured buffer', async () => {
@@ -380,7 +362,7 @@ test('dislocations channel is exposed on public v2 schema, defaults to snapshot:
   const result = await captureWebSocket({
     endpoint: 'v2',
     apiKey,
-    args: { subscriptions: [sub], actions: [{ action: 'resync', id: 'd1' }], duration_ms: 40 },
+    args: { subscriptions: [sub], actions: [{ action: 'resync', id: 'd1' }] },
   }, { ...deps, includeHedgeTools: false });
   assert.equal(result.incomplete, false);
   assert.deepEqual(result.snapshot_complete, ['d1']);
