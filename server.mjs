@@ -259,10 +259,13 @@ const ENTITLEMENTS = new Map([
 const LIMITS = new Map([
   ['Rate limit exceeded', 'request_rate'],
   ['Daily data point limit reached', 'daily_data_points'],
+  ['Daily data point limit would be exceeded by this response', 'daily_data_points'],
   ['Monthly data point limit reached', 'monthly_data_points'],
+  ['Monthly data point limit would be exceeded by this response', 'monthly_data_points'],
+  ['prepaid credit balance is insufficient for this response', 'monthly_data_points'],
 ]);
 
-async function publicErrorDetails(response, usage) {
+async function publicError(response, usage) {
   // Keep the HTTP status and headers when the body is absent, too large, or
   // malformed. Never expose an arbitrary upstream body or message.
   const body = await readBoundedJson(response, MAX_ERROR_BYTES).catch(() => null);
@@ -271,7 +274,7 @@ async function publicErrorDetails(response, usage) {
   const needsStats = denied?.feature === 'stats_game_access';
   const retry = response.headers.get('retry-after');
   const retryDate = /^[A-Za-z]{3}, /.test(retry) ? Date.parse(retry) : NaN;
-  return {
+  const details = {
     status: response.status,
     plan: publicPlan(usage['x-tier']),
     missing_entitlement: needsStats ? 'stats_game_access' : entitlement,
@@ -283,6 +286,24 @@ async function publicErrorDetails(response, usage) {
     limit_reason: (response.status === 429 && LIMITS.get(body?.error)) || null,
     usage,
   };
+  let message = {
+    401: 'The API key was rejected. Check the key configured for this MCP connection.',
+    403: 'The API denied this request. Check key entitlements and access.',
+    404: 'No matching API resource was found. Rediscover the event ID.',
+    409: 'The set of available sportsbooks changed. Load a new snapshot and continue with its cursor and token.',
+    429: 'API usage or rate limit reached. Respect retry_after; do not automatically retry.',
+  }[response.status] ?? 'The API request failed.';
+  if (details.limit_reason === 'request_rate') {
+    const rps = typeof body?.limit === 'number' && Number.isSafeInteger(body.limit) && body.limit > 0
+      ? body.limit
+      : publicInteger(response.headers.get('x-rate-limit'));
+    const wait = details.retry_after || 1;
+    const prefix = rps
+      ? `This plan allows ${rps} request${rps === 1 ? '' : 's'} per second.`
+      : 'Request rate limit reached.';
+    message = `${prefix} Respect retry_after; wait ${wait} second${wait === 1 ? '' : 's'}, then make this call again, one call at a time. No automatic retry was made.`;
+  }
+  return { message, details };
 }
 
 function eventSummary(event) {
@@ -412,15 +433,9 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
       .filter((header) => response.headers.has(header))
       .map((header) => [header, response.headers.get(header)]));
     if (!response.ok) {
-      const messages = {
-        401: 'The API key was rejected. Check the key configured for this MCP connection.',
-        403: 'The API denied this request. Check key entitlements and access.',
-        404: 'No matching API resource was found. Rediscover the event ID.',
-        409: 'The set of available sportsbooks changed. Load a new snapshot and continue with its cursor and token.',
-        429: 'API usage or rate limit reached. Respect retry_after; do not automatically retry.',
-      };
-      throw new ApiError('upstream_error', messages[response.status] ?? 'The API request failed.', {
-        ...await publicErrorDetails(response, usage),
+      const { message, details } = await publicError(response, usage);
+      throw new ApiError('upstream_error', message, {
+        ...details,
         source_url: url.href,
         retrieved_at: new Date().toISOString(),
       });
