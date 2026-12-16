@@ -58,7 +58,7 @@ test('input outside the reviewed schema is refused', () => {
         .map((affiliate_ids) => event({ affiliate_ids })),
       ...['1,1', '0', '1,2,3,4,5,6,7,8,9,10,11,12,13', '2147483648'].map((market_ids) => event({ market_ids }))],
     ['v2GetTeamsBySport', ...[0, -1, 1.5, '4', 2 ** 53].map((sportID) => ({ path: { sportID } }))],
-    ...['2026-02-29', '2024-02-30', '2026-13-01', '0000-01-01', '2026-1-03', '2026-10-03T00:00:00Z', '2026-10-03%2f'].flatMap((date) => [
+    ...['2026-02-29', '2024-02-30', '2026-13-01', '0000-01-01', '+010000-01', '2026-1-03', '2026-10-03T00:00:00Z', '2026-10-03%2f'].flatMap((date) => [
       ['v2GetSteamersBySportAndDate', { path: { sport_id: 4, date } }], ['v2GetSteamers', { query: { sport_id: 4, date } }]]),
     ['v2GetMarketLinePriceHistory', ...['2026-10-03T24:00:00Z', '2026-10-03T12:60:00Z', '2026-10-03T12:00:60Z', '2026-02-30T00:00:00Z',
       '2026-10-03T12:00:00'].map((from) => ({ query: { market_line_price_ids: '1', from } }))],

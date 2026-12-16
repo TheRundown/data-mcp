@@ -12,10 +12,11 @@ const eventIds = z.array(eventId).min(1).max(5);
 const affiliates = ids(10).refine((values) => !values.includes(27), 'Affiliate 27 is unavailable.');
 const v1Ids = (max) => z.array(z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)).min(1).max(max);
 const v1Affiliates = v1Ids(10).refine((values) => !values.includes(27), 'Affiliate 27 is unavailable.');
-const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
-  const parsed = Date.parse(`${value}T00:00:00Z`);
-  return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === value;
-}, 'Use a real calendar date.');
+export const isCalendarDate = (value) => {
+  const time = Date.parse(`${value}T00:00:00Z`);
+  return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
+};
+const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isCalendarDate, 'Use a real calendar date.');
 // Agents guess the sign unless the text gives a value.
 export const dateOffset = z.number().int().min(-840).max(840)
   .describe('Minutes behind UTC at which the day starts: 300 is midnight US Eastern standard time. For US games send 300 with the US Eastern date. With 0 the day starts at midnight UTC, and US evening games are on the next date.');
@@ -33,37 +34,23 @@ const commonParams = {
   ...common, ...price, date: date.optional(), offset: dateOffset.optional(), snapshot: z.boolean().optional(), participant_ids: ids(12).optional(), participant_type: z.enum(['TYPE_TEAM', 'TYPE_PLAYER', 'TYPE_RESULT']).optional(), hide_no_markets: z.boolean().optional(), event_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), exclude_status: z.string().regex(/^[A-Za-z0-9_, -]{1,80}$/).optional(), limit: z.number().int().min(1).max(1000).optional(), before_sequence: z.number().int().positive().max(4294967295).optional(), after_sequence: z.number().int().positive().max(4294967295).optional(), resume: resume.optional(),
   period_ids: v1Ids(12).optional(), venue_type: z.enum(['exchange', 'sportsbook', 'all']).optional(), min_edge_bps: z.number().int().min(0).max(10000).optional(), min_liquidity_usd: z.number().min(0).max(100000000).optional(), devig: z.enum(['power', 'multiplicative', 'shin', 'curve']).optional(), min_books: z.number().int().min(3).max(20).optional(), include_alternates: z.boolean().optional(), sort: z.enum(['edge', 'ev', 'profit']).optional(),
 };
-const params = z.strictObject({ ...commonParams, ...hedge });
-const publicParams = z.strictObject(commonParams);
 const subscriptionId = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/);
-const subscription = z.strictObject({ id: subscriptionId, channel: z.enum(['markets', 'scores', 'plays', 'stats', 'live', 'live_game_state', 'game_state', 'futures', 'dislocations', 'hedge']), params });
-const publicSubscription = z.strictObject({ id: subscriptionId, channel: z.enum(['markets', 'scores', 'plays', 'stats', 'live', 'live_game_state', 'game_state', 'futures', 'dislocations']), params: publicParams });
-const action = z.strictObject({ action: z.enum(['snapshot', 'resync', 'usage', 'unsubscribe']), id: subscriptionId.optional(), params: params.optional() });
-const publicAction = z.strictObject({ action: z.enum(['snapshot', 'resync', 'usage', 'unsubscribe']), id: subscriptionId.optional(), params: publicParams.optional() });
+const channels = ['markets', 'scores', 'plays', 'stats', 'live', 'live_game_state', 'game_state', 'futures', 'dislocations'];
 
-function scopeErrors(value, ctx) {
-  const add = (message) => ctx.addIssue({ code: 'custom', message });
-  if (value.endpoint === 'v1') {
-    if (!value.filters.event_ids?.length || !value.filters.affiliate_ids?.length) add('V1 capture requires event_ids and affiliate_ids; sport/date do not scope its V2 frames.');
-  } else if (value.endpoint === 'v2_markets') {
-    if (!(value.filters.event_ids?.length || value.filters.sport_ids?.length) || !value.filters.market_ids?.length || !value.filters.affiliate_ids?.length) add('Market capture requires event/sport, market and affiliate filters.');
-  } else if (value.endpoint === 'v2_hedge') {
-    if (!value.filters.event_ids?.length || !value.filters.affiliate_ids?.length) add('Hedge capture requires event_ids and affiliate_ids.');
-  } else {
-    const seen = new Map();
-    for (const sub of value.subscriptions) {
-      if (seen.has(sub.id)) add('Subscription IDs must be unique.');
-      seen.set(sub.id, sub);
-      validateSubscription(sub, add);
-    }
-    for (const control of value.actions) {
-      if (control.action !== 'usage' && !seen.has(control.id)) add('Actions must address an included subscription.');
-      if (control.action === 'usage' && (control.id || control.params)) add('Usage takes no subscription parameters.');
-      if (control.action === 'unsubscribe' && control.params) add('Unsubscribe takes no params.');
-      const sub = seen.get(control.id);
-      if (sub && ['snapshot', 'resync'].includes(control.action)) validateSubscription({ ...sub, params: { ...sub.params, ...control.params, snapshot: true, resume: undefined } }, add);
-      if (control.params?.resume) add('Resume belongs only on an initial plays subscription.');
-    }
+function validateSubscriptions({ subscriptions, actions }, add) {
+  const seen = new Map();
+  for (const sub of subscriptions) {
+    if (seen.has(sub.id)) add('Subscription IDs must be unique.');
+    seen.set(sub.id, sub);
+    validateSubscription(sub, add);
+  }
+  for (const control of actions) {
+    if (control.action !== 'usage' && !seen.has(control.id)) add('Actions must address an included subscription.');
+    if (control.action === 'usage' && (control.id || control.params)) add('Usage takes no subscription parameters.');
+    if (control.action === 'unsubscribe' && control.params) add('Unsubscribe takes no params.');
+    const sub = seen.get(control.id);
+    if (sub && ['snapshot', 'resync'].includes(control.action)) validateSubscription({ ...sub, params: { ...sub.params, ...control.params, snapshot: true, resume: undefined } }, add);
+    if (control.params?.resume) add('Resume belongs only on an initial plays subscription.');
   }
 }
 
@@ -102,17 +89,31 @@ function validateSubscription({ channel, params: p }, add) {
   }
 }
 
-const withScope = (schema, endpoint) => schema.superRefine((args, ctx) => scopeErrors({ ...args, endpoint }, ctx));
+// `check` adds a message for every rule that the types alone cannot express.
+const schema = (shape, check) => z.strictObject({ ...shape, ...observe })
+  .superRefine((args, ctx) => check(args, (message) => ctx.addIssue({ code: 'custom', message })));
+const multiplexed = (channel, params) => schema({
+  subscriptions: z.array(z.strictObject({ id: subscriptionId, channel: z.enum(channel), params: z.strictObject(params) })).min(1).max(3),
+  actions: z.array(z.strictObject({
+    action: z.enum(['snapshot', 'resync', 'usage', 'unsubscribe']), id: subscriptionId.optional(), params: z.strictObject(params).optional(),
+  })).max(6).default([]),
+}, validateSubscriptions);
 export const liveStreamSchemas = Object.freeze({
-  v1: withScope(z.strictObject({ filters: v1Filters, ...observe }), 'v1'),
-  v2_markets: withScope(z.strictObject({ filters: marketFilters, ...observe }), 'v2_markets'),
-  v2_hedge: withScope(z.strictObject({ filters: hedgeFilters, ...observe }), 'v2_hedge'),
-  v2: withScope(z.strictObject({ subscriptions: z.array(subscription).min(1).max(3), actions: z.array(action).max(6).default([]), ...observe }), 'v2'),
+  v1: schema({ filters: v1Filters }, ({ filters: f }, add) => {
+    if (!f.event_ids?.length || !f.affiliate_ids?.length) add('V1 capture requires event_ids and affiliate_ids; sport/date do not scope its V2 frames.');
+  }),
+  v2_markets: schema({ filters: marketFilters }, ({ filters: f }, add) => {
+    if (!(f.event_ids?.length || f.sport_ids?.length) || !f.market_ids?.length || !f.affiliate_ids?.length) add('Market capture requires event/sport, market and affiliate filters.');
+  }),
+  v2_hedge: schema({ filters: hedgeFilters }, ({ filters: f }, add) => {
+    if (!f.event_ids?.length || !f.affiliate_ids?.length) add('Hedge capture requires event_ids and affiliate_ids.');
+  }),
+  v2: multiplexed([...channels, 'hedge'], { ...commonParams, ...hedge }),
 });
 export const publicLiveStreamSchemas = Object.freeze({
   v1: liveStreamSchemas.v1,
   v2_markets: liveStreamSchemas.v2_markets,
-  v2: withScope(z.strictObject({ subscriptions: z.array(publicSubscription).min(1).max(3), actions: z.array(publicAction).max(6).default([]), ...observe }), 'v2'),
+  v2: multiplexed(channels, commonParams),
 });
 
 export class LiveStreamError extends Error {
@@ -160,28 +161,35 @@ function redact(value, key) {
 // Every invocation owns and closes one actual upstream socket. The injected
 // constructor is a server dependency for offline tests, never a tool input.
 export async function captureWebSocket({ endpoint, apiKey, args, signal, expiresAt }, { WebSocketImpl = WebSocket, includeHedgeTools = true } = {}) {
-  const schemas = includeHedgeTools ? liveStreamSchemas : publicLiveStreamSchemas;
-  if (!schemas[endpoint]) throw new LiveStreamError('invalid_request');
-  const parsed = schemas[endpoint].safeParse(args);
-  if (!parsed.success) throw new LiveStreamError('invalid_request');
+  const parsed = (includeHedgeTools ? liveStreamSchemas : publicLiveStreamSchemas)[endpoint]?.safeParse(args);
+  if (!parsed?.success) throw new LiveStreamError('invalid_request');
   args = parsed.data;
   if (typeof apiKey !== 'string' || !apiKey || apiKey.length > 4096 || /[\s,]/.test(apiKey)) throw new LiveStreamError('missing_credentials', 401);
   if (signal?.aborted) throw new LiveStreamError('request_aborted');
-  const expiry = expiresAt === undefined || expiresAt === null ? null : (typeof expiresAt === 'number' ? expiresAt : Date.parse(expiresAt));
+  const expiry = expiresAt ?? null;
   if (expiry !== null && (!Number.isFinite(expiry) || expiry <= Date.now())) throw new LiveStreamError('credential_expired', 401);
   const url = new URL(PATHS[endpoint], 'wss://therundown.io');
-  for (const [key, value] of Object.entries(args.filters ?? {})) url.searchParams.set(key, Array.isArray(value) ? value.join(',') : String(value));
+  for (const [key, value] of Object.entries(args.filters ?? {})) url.searchParams.set(key, String(value));
   const started = Date.now();
   const frames = [];
   const snapshotComplete = new Set();
   const resumeComplete = Object.create(null);
   const acked = new Set();
-  const requestedSnapshots = new Set((args.subscriptions ?? []).filter((sub) => sub.params.snapshot || (sub.channel === 'dislocations' && sub.params.snapshot !== false)).map((sub) => sub.id));
-  const pendingSnapshots = new Map([...requestedSnapshots].map((id) => [id, 1]));
-  const pendingResyncs = new Map();
-  const pendingUnsubscribes = new Map();
   const resyncAck = new Set();
-  const requestedResumes = new Set((args.subscriptions ?? []).filter((sub) => sub.params.resume).map((sub) => sub.id));
+  // The answers still to come for each subscription.
+  const waiting = { snapshot: new Map(), resume: new Map(), resync: new Map(), unsubscribe: new Map() };
+  const expect = (kind, id) => waiting[kind].set(id, (waiting[kind].get(id) ?? 0) + 1);
+  const unanswered = (kind) => [...waiting[kind]].filter(([, left]) => left > 0).map(([id]) => id);
+  // True for the last answer that was expected.
+  const answered = (kind, id) => {
+    const left = waiting[kind].get(id) ?? 0;
+    if (left > 0) waiting[kind].set(id, left - 1);
+    return left === 1;
+  };
+  for (const { id, channel, params: { snapshot = channel === 'dislocations', resume: resumed } } of args.subscriptions ?? []) {
+    if (snapshot) expect('snapshot', id);
+    if (resumed) expect('resume', id);
+  }
   const gaps = new Set();
   const subSequences = new Map();
   let receivedBytes = 0, receivedFrames = 0, filteredFrames = 0, socket, stopReason, failure, controlsSent = false;
@@ -226,17 +234,12 @@ export async function captureWebSocket({ endpoint, apiKey, args, signal, expires
     };
     const sendActions = () => {
       if (controlsSent || !args.subscriptions?.every((sub) => acked.has(sub.id))
-        || [...requestedSnapshots].some((id) => !snapshotComplete.has(id))
-        || [...requestedResumes].some((id) => !Object.hasOwn(resumeComplete, id))) return;
+        || unanswered('snapshot').length || unanswered('resume').length) return;
       controlsSent = true;
       for (const control of args.actions) {
-        if (control.action === 'snapshot' || control.action === 'resync') {
-          requestedSnapshots.add(control.id);
-          pendingSnapshots.set(control.id, (pendingSnapshots.get(control.id) ?? 0) + 1);
-          snapshotComplete.delete(control.id);
-        }
-        if (control.action === 'resync') pendingResyncs.set(control.id, (pendingResyncs.get(control.id) ?? 0) + 1);
-        if (control.action === 'unsubscribe') pendingUnsubscribes.set(control.id, (pendingUnsubscribes.get(control.id) ?? 0) + 1);
+        if (control.action !== 'usage') expect(control.action, control.id);
+        if (control.action === 'resync') expect('snapshot', control.id);
+        if (control.action !== 'usage' && control.action !== 'unsubscribe') snapshotComplete.delete(control.id);
         send(control);
       }
     };
@@ -265,26 +268,23 @@ export async function captureWebSocket({ endpoint, apiKey, args, signal, expires
       receivedFrames += 1;
       receivedBytes += bytes.byteLength;
       if (receivedBytes > MAX_BYTES) { gaps.add('byte_limit'); stop('byte_limit'); return; }
-      if (isBinary) { stop('invalid_frame', new LiveStreamError('invalid_response', 503)); return; }
+      const invalid = () => stop('invalid_frame', new LiveStreamError('invalid_response', 503));
+      if (isBinary) { invalid(); return; }
       let frame;
-      try { frame = JSON.parse(bytes.toString('utf8')); } catch { stop('invalid_frame', new LiveStreamError('invalid_response', 503)); return; }
-      if (!frame || typeof frame !== 'object' || Array.isArray(frame) || !boundedStructure(frame)) { stop('invalid_frame', new LiveStreamError('invalid_response', 503)); return; }
+      try { frame = JSON.parse(bytes.toString('utf8')); } catch { invalid(); return; }
+      if (!frame || typeof frame !== 'object' || Array.isArray(frame) || !boundedStructure(frame)) { invalid(); return; }
       if (containsBlockedAffiliate(frame)) { filteredFrames += 1; gaps.add('blocked_affiliate_filtered'); }
       else {
-        try { frame = redact(publicProductData(frame), apiKey); } catch { stop('invalid_frame', new LiveStreamError('invalid_response', 503)); return; }
+        try { frame = redact(publicProductData(frame), apiKey); } catch { invalid(); return; }
         frames.push(frame);
         if (frame.type === 'subscribed') acked.add(frame.id);
-        if (frame.type === 'snapshot_complete' && pendingSnapshots.get(frame.id) > 0) {
-          const pending = pendingSnapshots.get(frame.id) - 1;
-          pendingSnapshots.set(frame.id, pending);
-          if (pending === 0) snapshotComplete.add(frame.id);
+        if (frame.type === 'snapshot_complete' && answered('snapshot', frame.id)) snapshotComplete.add(frame.id);
+        if (frame.type === 'resync_ack' && answered('resync', frame.id)) resyncAck.add(frame.id);
+        if (frame.type === 'unsubscribed') answered('unsubscribe', frame.id);
+        if (frame.type === 'resume_complete' && frame.cursors && typeof frame.cursors === 'object' && !Array.isArray(frame.cursors)) {
+          answered('resume', frame.id);
+          resumeComplete[frame.id] = frame.cursors;
         }
-        if (frame.type === 'resync_ack' && pendingResyncs.get(frame.id) > 0) {
-          pendingResyncs.set(frame.id, pendingResyncs.get(frame.id) - 1);
-          if (pendingResyncs.get(frame.id) === 0) resyncAck.add(frame.id);
-        }
-        if (frame.type === 'unsubscribed' && pendingUnsubscribes.get(frame.id) > 0) pendingUnsubscribes.set(frame.id, pendingUnsubscribes.get(frame.id) - 1);
-        if (frame.type === 'resume_complete' && frame.cursors && typeof frame.cursors === 'object' && !Array.isArray(frame.cursors)) resumeComplete[frame.id] = frame.cursors;
         if (frame.type === 'delta' && Number.isInteger(frame.sub_sequence)) {
           const previous = subSequences.get(frame.id);
           if ((previous !== undefined && frame.sub_sequence !== previous + 1) || (previous === undefined && frame.sub_sequence !== 1)) gaps.add(`sub_sequence_gap:${frame.id}`);
@@ -301,10 +301,7 @@ export async function captureWebSocket({ endpoint, apiKey, args, signal, expires
     if (signal?.aborted) abort();
   });
   for (const sub of args.subscriptions ?? []) if (!acked.has(sub.id)) gaps.add(`subscription_not_acknowledged:${sub.id}`);
-  for (const id of requestedSnapshots) if (!snapshotComplete.has(id)) gaps.add(`snapshot_incomplete:${id}`);
-  for (const id of requestedResumes) if (!Object.hasOwn(resumeComplete, id)) gaps.add(`resume_incomplete:${id}`);
-  for (const [id, pending] of pendingResyncs) if (pending > 0) gaps.add(`resync_incomplete:${id}`);
-  for (const [id, pending] of pendingUnsubscribes) if (pending > 0) gaps.add(`unsubscribe_incomplete:${id}`);
+  for (const kind of Object.keys(waiting)) for (const id of unanswered(kind)) gaps.add(`${kind}_incomplete:${id}`);
   if (args.actions?.length && !controlsSent) gaps.add('controls_not_sent');
   return { source_url: url.href, started_at: new Date(started).toISOString(), finished_at: new Date().toISOString(), duration_ms: Date.now() - started, stop_reason: stopReason, received_frames: receivedFrames, received_bytes: receivedBytes, filtered_frames: filteredFrames, commands_sent: commandsSent, frames, snapshot_complete: [...snapshotComplete], resync_ack: [...resyncAck], resume_complete: { ...resumeComplete }, incomplete: gaps.size > 0, gaps: [...gaps], persistent_stream: false };
 }

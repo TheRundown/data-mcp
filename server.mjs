@@ -4,7 +4,7 @@ import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { z } from 'zod';
 import { ListToolsRequestSchema } from '@modelcontextprotocol/sdk/types.js';
 import { publicProductData } from './public-response.mjs';
-import { captureWebSocket, dateOffset, liveStreamSchemas, publicLiveStreamSchemas, LiveStreamError } from './live-stream.mjs';
+import { captureWebSocket, dateOffset, isCalendarDate, liveStreamSchemas, publicLiveStreamSchemas, LiveStreamError } from './live-stream.mjs';
 import { operationDescriptors } from './product-api.mjs';
 
 const MAX_RESPONSE_BYTES = 4 * 1024 * 1024;
@@ -85,10 +85,7 @@ class ApiError extends Error {
 }
 
 const id = z.number().int().positive().max(2147483647);
-const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
-  const parsed = new Date(`${value}T00:00:00Z`);
-  return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
-}, 'Use a real calendar date in YYYY-MM-DD format');
+const calendarDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isCalendarDate, 'Use a real calendar date in YYYY-MM-DD format');
 const paging = {
   page: z.number().int().min(1).max(1000).default(1),
   limit: z.number().int().min(1).max(200).default(50),
