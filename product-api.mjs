@@ -1,5 +1,6 @@
 // Reviewed public operation tools. Never accepts caller URLs, methods or credentials.
 import { z } from 'zod';
+import { dateOffset } from './live-stream.mjs';
 import catalog from './product-operations.json' with { type: 'json' };
 
 export const compatibilityAliases = catalog.compatibility_aliases;
@@ -85,7 +86,9 @@ function operationSchema(operation) {
     const parameters = operation.parameters.filter((parameter) => parameter.in === location);
     if (!parameters.length) continue;
     const shape = Object.fromEntries(parameters.map((parameter) => {
-      const schema = compile(parameter.schema, parameter.description);
+      // The hedge operations page with `offset`. Everywhere else it moves the start of the day.
+      const movesDay = parameter.name === 'offset' && parameter.schema.minimum < 0;
+      const schema = movesDay ? dateOffset.default(0) : compile(parameter.schema, parameter.description);
       return [parameter.name, parameter.required || location === 'path' ? schema : schema.optional()];
     }));
     const nested = z.strictObject(shape);
