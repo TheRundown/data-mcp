@@ -250,7 +250,20 @@ test('an API error tells the status, the limits and what is missing, and nothing
         usage: { 'x-tier': 'Free', 'x-datapoints-remaining': '45', 'x-datapoints-monthly-remaining': '0' } }],
     [429, { 'X-Tier': 'private', 'X-Datapoints-Remaining': '-1' }, { error: 'Daily data point limit reached' }, /Respect/,
       { limit_reason: 'daily_data_points', usage: { 'x-tier': 'private', 'x-datapoints-remaining': '-1' } }],
-    [429, {}, { error: 'Rate limit exceeded' }, /Respect/, { limit_reason: 'request_rate' }],
+    [429, {}, { error: 'Daily data point limit would be exceeded by this response' }, /do not automatically retry/,
+      { limit_reason: 'daily_data_points' }],
+    [429, {}, { error: 'Monthly data point limit would be exceeded by this response' }, /do not automatically retry/,
+      { limit_reason: 'monthly_data_points' }],
+    [429, {}, { error: 'prepaid credit balance is insufficient for this response' }, /do not automatically retry/,
+      { limit_reason: 'monthly_data_points' }],
+    [429, {}, { error: 'Rate limit exceeded' }, /^Request rate limit reached\. Respect retry_after; wait 1 second, then make this call again, one call at a time\. No automatic retry was made\.$/,
+      { limit_reason: 'request_rate' }],
+    [429, { 'Retry-After': '1', 'X-Tier': 'free' }, { error: 'Rate limit exceeded', limit: 1 },
+      /^This plan allows 1 request per second\. Respect retry_after; wait 1 second, then make this call again, one call at a time\. No automatic retry was made\.$/,
+      { limit_reason: 'request_rate', retry_after: 1, plan: 'free', usage: { 'x-tier': 'free' } }],
+    [429, { 'Retry-After': '60' }, { error: 'Rate limit exceeded', limit: 10 },
+      /^This plan allows 10 requests per second\. Respect retry_after; wait 60 seconds, then make this call again, one call at a time\. No automatic retry was made\.$/,
+      { limit_reason: 'request_rate', retry_after: 60 }],
     [500, {}, {}, /^The API request failed\.$/, {}],
   ]) {
     answer = json(body, { status, headers });
@@ -262,7 +275,7 @@ test('an API error tells the status, the limits and what is missing, and nothing
   answer = json({}, { status: 429, headers: { 'Retry-After': new Date(Date.now() + 60_000).toUTCString() } });
   const { retry_after } = await call('list_sports', {}, true);
   assert.ok(retry_after >= 58 && retry_after <= 60);
-  assert.equal(calls.length, 15, 'no call is tried again');
+  assert.equal(calls.length, 20, 'no call is tried again');
 });
 
 test('a request that fails says no more than that', async (t) => {
