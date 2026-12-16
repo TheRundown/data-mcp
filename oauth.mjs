@@ -1,3 +1,6 @@
+import { z } from 'zod';
+import { readBoundedJson } from './server.mjs';
+
 export const OAUTH_RESOURCE = 'https://mcp.therundown.io/oauth/mcp';
 export const OAUTH_ISSUER = 'https://auth.therundown.io';
 export const OAUTH_SCOPE = 'mcp:read';
@@ -12,38 +15,37 @@ export const OAUTH_METADATA = Object.freeze({
   bearer_methods_supported: ['header'],
 });
 
+const MESSAGES = {
+  401: 'OAuth access was rejected. Reconnect your TheRundown account.',
+  403: 'The connected account does not have active Product API access.',
+  429: 'Account access is rate limited. Do not automatically retry.',
+  503: 'OAuth account access is temporarily unavailable.',
+};
+
 export class OAuthExchangeError extends Error {
   constructor(status, retryAfter = null) {
-    super('OAuth account access could not be resolved.');
+    super(MESSAGES[status]);
     this.status = status;
     this.retryAfter = retryAfter;
   }
 }
 
-async function boundedJson(response) {
-  const length = response.headers.get('content-length');
-  if (length !== null && (!/^\d+$/.test(length) || Number(length) > MAX_EXCHANGE_BYTES)) {
-    await response.body?.cancel();
-    throw new OAuthExchangeError(503);
-  }
-  if (!response.body) throw new OAuthExchangeError(503);
-  const reader = response.body.getReader();
-  const chunks = [];
-  let bytes = 0;
-  try {
-    while (true) {
-      const { value, done } = await reader.read();
-      if (done) break;
-      bytes += value.byteLength;
-      if (bytes > MAX_EXCHANGE_BYTES) throw new OAuthExchangeError(503);
-      chunks.push(value);
-    }
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  } finally {
-    await reader.cancel().catch(() => {});
-    reader.releaseLock();
-  }
-}
+export const isJson = (contentType) => contentType?.split(';', 1)[0].trim().toLowerCase() === 'application/json';
+
+// Citizen emits UTC seconds. Also accept canonical millisecond ISO output;
+// reject Date.parse's calendar normalization (e.g. February 30 or 24:00).
+const expiryTime = (value) => {
+  const time = Date.parse(value);
+  return Number.isFinite(time) && new Date(time).toISOString() === value.replace(/(?<=:\d{2})Z$/, '.000Z') ? time : NaN;
+};
+const grant = z.strictObject({
+  api_key: z.string().max(4096).regex(/^mcp1\.[A-Za-z0-9_-]+$/)
+    .refine((key) => Buffer.from(key.slice(5), 'base64url').toString('base64url') === key.slice(5)),
+  account_id: z.string().regex(/^[a-f0-9]{32}$/),
+  expires_at: z.string().transform(expiryTime).refine((time) => time > Date.now() && time <= Date.now() + 65_000),
+  scope: z.literal(OAUTH_SCOPE),
+  resource: z.literal(OAUTH_RESOURCE),
+});
 
 // No token or credential cache. Every protected request checks the live grant
 // and selected account through the fixed Citizen endpoint before Product work.
@@ -62,39 +64,16 @@ export async function exchangeOAuthCredential(token, secret, fetchImpl, signal) 
       cache: 'no-store',
       signal,
     });
-    if (!response.ok) {
-      const rawRetry = response.headers.get('retry-after');
-      const retryAfter = response.status === 429 && /^\d{1,6}$/.test(rawRetry ?? '')
-        ? Number(rawRetry) : null;
+    const length = response.headers.get('content-length') ?? '0';
+    if (response.status !== 200 || !isJson(response.headers.get('content-type'))
+      || !/^\d+$/.test(length) || Number(length) > MAX_EXCHANGE_BYTES) {
       await response.body?.cancel();
-      throw new OAuthExchangeError([401, 403, 429].includes(response.status) ? response.status : 503, retryAfter);
+      const status = [401, 403, 429].includes(response.status) ? response.status : 503;
+      const retry = response.headers.get('retry-after');
+      throw new OAuthExchangeError(status, status === 429 && /^\d{1,6}$/.test(retry) ? Number(retry) : null);
     }
-    if (response.status !== 200
-      || response.headers.get('content-type')?.split(';', 1)[0].trim().toLowerCase() !== 'application/json') {
-      await response.body?.cancel();
-      throw new OAuthExchangeError(503);
-    }
-    const value = await boundedJson(response);
-    const names = ['api_key', 'account_id', 'expires_at', 'scope', 'resource'];
-    // Citizen emits UTC seconds. Also accept canonical millisecond ISO output;
-    // reject Date.parse's calendar normalization (e.g. February 30 or 24:00).
-    const expires = typeof value?.expires_at === 'string'
-      && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(value.expires_at)
-      ? Date.parse(value.expires_at) : NaN;
-    const canonicalExpiry = Number.isFinite(expires)
-      && new Date(expires).toISOString() === value.expires_at.replace(/(?<=:\d{2})Z$/, '.000Z');
-    const now = Date.now();
-    if (!value || typeof value !== 'object' || Array.isArray(value)
-      || Object.keys(value).length !== names.length || !names.every((name) => Object.hasOwn(value, name))
-      || typeof value.api_key !== 'string' || value.api_key.length > 4096
-      || !/^mcp1\.[A-Za-z0-9_-]+$/.test(value.api_key)
-      || Buffer.from(value.api_key.slice(5), 'base64url').toString('base64url') !== value.api_key.slice(5)
-      || typeof value.account_id !== 'string' || !/^[a-f0-9]{32}$/.test(value.account_id)
-      || !canonicalExpiry || expires <= now || expires > now + 65_000
-      || value.scope !== OAUTH_SCOPE || value.resource !== OAUTH_RESOURCE) {
-      throw new OAuthExchangeError(503);
-    }
-    return { apiKey: value.api_key, accountId: value.account_id, expiresAt: expires };
+    const value = grant.parse(await readBoundedJson(response, MAX_EXCHANGE_BYTES));
+    return { apiKey: value.api_key, accountId: value.account_id, expiresAt: value.expires_at };
   } catch (error) {
     if (signal.aborted) throw error;
     throw error instanceof OAuthExchangeError ? error : new OAuthExchangeError(503);

@@ -550,6 +550,21 @@ test('a slow upload, the OAuth exchange and the Product call share one deadline'
   assert.equal((await answer).json().result.structuredContent.error, 'request_failed');
 });
 
+test('a client that hangs up stops its call to Product', { timeout: 10_000 }, async (t) => {
+  const called = Promise.withResolvers();
+  const stopped = Promise.withResolvers();
+  const service = await hosted(t, { product: ({ signal }) => {
+    signal.addEventListener('abort', stopped.resolve);
+    called.resolve();
+    return stopped.promise.then(() => { throw signal.reason; });
+  } });
+  const { req } = service.open({ headers: withKey() });
+  req.end(JSON.stringify(LIST_SPORTS));
+  await called.promise;
+  req.destroy();
+  await stopped.promise;
+});
+
 test("a tool's own deadline also cancels an open Product body", { timeout: 10_000 }, async (t) => {
   const tool = new AbortController();
   t.mock.method(AbortSignal, 'timeout', () => tool.signal);
