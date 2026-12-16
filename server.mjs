@@ -510,6 +510,9 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
   apiKey = typeof apiKey === 'string' && apiKey.trim() ? apiKey.trim() : undefined;
   const server = new McpServer({ name: 'therundown-data', version: '0.4.0' }, {
     instructions: AGENT_BRIEF,
+    // Every wrong list entry gets its own error text, so a 64 KiB request could get a 7 MB answer. A longer input is
+    // refused before it is checked. The largest valid input of any tool has about 800 list entries and keys.
+    maxToolInputElements: 1000,
   });
   server.registerResource('brief', 'therundown://brief', {
     title: 'TheRundown Build with AI brief',
