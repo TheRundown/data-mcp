@@ -119,6 +119,14 @@ test('full public snapshot switches remain available with bounded pagination', (
   assert.equal(buildProductRequest('v2GetHedgeOpportunities', {}).query.type, '2ways');
 });
 
+test('every day offset says which way it counts', () => {
+  const offsets = operationDescriptors.map((operation) =>
+    z.toJSONSchema(operation.inputSchema, { io: 'input' }).properties?.query?.properties?.offset).filter(Boolean);
+  const day = offsets.filter((offset) => offset.minimum === -840);
+  assert.equal(day.length, offsets.length - 3); // three hidden hedge tools page with `offset`
+  for (const offset of day) assert.match(offset.description, /^Minutes behind UTC .*300 is midnight US Eastern standard time/);
+});
+
 test('delta tools send the visibility token, and event history sends the page cursor', () => {
   const uuid = '11f1f8d4-a6bd-d096-84ae-b05084e3eda1';
   for (const [id, last_id] of [['v2GetDelta', uuid], ['v2GetMarketsDelta', 5], ['v1GetDelta', uuid], ['v1GetDeltaV2', uuid]]) {
