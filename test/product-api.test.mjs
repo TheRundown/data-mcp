@@ -127,6 +127,13 @@ test('every day offset says which way it counts', () => {
   for (const offset of day) assert.match(offset.description, /^Minutes behind UTC .*300 is midnight US Eastern standard time/);
 });
 
+test('a date across sports needs the sports by name', () => {
+  for (const [id, args] of [['v2GetEventsByDate', { path: { date: '2026-12-12' } }], ['v2GetDatesBySportIDs', {}]]) {
+    assert.throws(() => buildProductRequest(id, { ...args, query: { offset: 300 } }), id);
+    assert.equal(buildProductRequest(id, { ...args, query: { sport_ids: '2,4' } }).query.sport_ids, '2,4', id);
+  }
+});
+
 test('delta tools send the visibility token, and event history sends the page cursor', () => {
   const uuid = '11f1f8d4-a6bd-d096-84ae-b05084e3eda1';
   for (const [id, last_id] of [['v2GetDelta', uuid], ['v2GetMarketsDelta', 5], ['v1GetDelta', uuid], ['v1GetDeltaV2', uuid]]) {

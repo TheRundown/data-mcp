@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "29b38c131d2acd5baafc9a54cc633d4fd2f6741b9928063db0b9c592230bc9dd",
+  "source_sha256": "2099f2e4774ad4959e326519ebdab8acf5fa9baa969f8903685e76aec50a19d6",
   "fixed_origin": "https://therundown.io",
   "affiliate_exclusions": [
     27
@@ -981,7 +981,7 @@
             }
           },
           "description": "Comma-separated sport IDs",
-          "required": false
+          "required": true
         },
         {
           "name": "offset",
@@ -1095,7 +1095,7 @@
       "method": "GET",
       "path": "/api/v2/sports/events/{date}",
       "title": "Get events across sports for a date",
-      "description": "Get events across sports for a date Returns schedule listing dates grouped by sport (`sport_id` → date strings) for the given date. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get events across sports for a date Returns every game of the named sports on one date, with scores, teams and prices. It has no market or book filter, so a busy day can be many megabytes. To choose markets or books, call v2GetEventsBySportAndDate for each sport. To list games without prices, call list_events. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "date",
@@ -1124,7 +1124,7 @@
             }
           },
           "description": "Comma-separated sport IDs",
-          "required": false
+          "required": true
         },
         {
           "name": "offset",
@@ -4912,7 +4912,7 @@
           "name": "market_id",
           "in": "query",
           "required": false,
-          "description": "Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way); live markets are rejected.",
+          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); a live market is rejected.",
           "schema": {
             "type": "integer",
             "minimum": 1,
@@ -4923,7 +4923,7 @@
           "name": "period_id",
           "in": "query",
           "required": false,
-          "description": "Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods are rejected.",
+          "description": "Period ID. Defaults to 0 (full game); live periods are rejected.",
           "schema": {
             "type": "integer",
             "minimum": 0,
@@ -5081,7 +5081,7 @@
           "name": "market_id",
           "in": "query",
           "required": false,
-          "description": "Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way); live markets are rejected.",
+          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); a live market is rejected.",
           "schema": {
             "type": "integer",
             "minimum": 1,
@@ -5092,7 +5092,7 @@
           "name": "period_id",
           "in": "query",
           "required": false,
-          "description": "Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods are rejected.",
+          "description": "Period ID. Defaults to 0 (full game); live periods are rejected.",
           "schema": {
             "type": "integer",
             "minimum": 0,
@@ -5272,7 +5272,7 @@
           "name": "market_id",
           "in": "query",
           "required": false,
-          "description": "Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way); live markets are rejected.",
+          "description": "Prematch two-way market ID. Defaults to 1 (moneyline); a live market is rejected.",
           "schema": {
             "type": "integer",
             "minimum": 1,
@@ -5283,7 +5283,7 @@
           "name": "period_id",
           "in": "query",
           "required": false,
-          "description": "Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods are rejected.",
+          "description": "Period ID. Defaults to 0 (full game); live periods are rejected.",
           "schema": {
             "type": "integer",
             "minimum": 0,
