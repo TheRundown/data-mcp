@@ -202,10 +202,20 @@ test('whatever is missing is named', async (t) => {
   assert.deepEqual([closed.gaps, closed.stop_reason], [['upstream_closed'], 'upstream_closed']);
 });
 
+test('a snapshot keeps an event that the retired affiliate has too, without its ID there', async (t) => {
+  const event = (affiliate_source_ids) => ({ type: 'snapshot', id: 'p', data: { events: [{ event_id: 'evt-1', affiliate_source_ids }] } });
+  const result = await multiplex(t, { id: 'p', channel: 'scores', params: { event_ids, snapshot: true } }, {
+    answer: () => [{ type: 'subscribed', id: 'p' }, event({ 19: 'a', 27: 'b', 23: 'c' }), { type: 'snapshot_complete', id: 'p' }],
+  });
+  assert.deepEqual(result.frames[1], event({ 19: 'a', 23: 'c' }));
+  assert.deepEqual([result.frames.length, result.filtered_frames, result.gaps, result.incomplete], [3, 0, [], false]);
+});
+
 test('frames with the retired affiliate are left out, and the others lose the key and private fields', async (t) => {
   const retired = [
-    ...['prices', 'lines', 'line_periods', 'affiliates', 'sportsbooks', 'affiliate_source_ids', 'affiliate_deep_links',
+    ...['prices', 'lines', 'line_periods', 'affiliates', 'sportsbooks', 'affiliateSourceIds', 'affiliate_deep_links',
       'affiliate_deep_link_types'].map((name) => ({ data: { nested: { [name]: { 19: {}, 27: {} } } } })),
+    { affiliate_source_ids: { '027': 'a' } }, { affiliate_source_ids: { 27: 'a' }, prices: { 27: {} } },
     { data: { bets: [{ affiliate_id: 19 }, { affiliate_id: 27 }] } }, { sportsbook_id: '27' }, { affiliate: { id: 27 } },
     { affiliates: [{ id: 27 }] }, { affiliate_ids: [19, 27] }, { best_affiliate_home: { id: 27 } },
   ];
