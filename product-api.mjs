@@ -1,19 +1,10 @@
 // Reviewed public operation tools. Never accepts caller URLs, methods or credentials.
 import { z } from 'zod';
-import { dateOffset } from './live-stream.mjs';
+import { dateOffset, isCalendarDate } from './live-stream.mjs';
 import catalog from './product-operations.json' with { type: 'json' };
 
-export const compatibilityAliases = catalog.compatibility_aliases;
-export const retiredOperations = catalog.retired_operations;
-
-function validDate(value) {
-  return /^\d{4}-\d{2}-\d{2}$/.test(value)
-    && Number(value.slice(0, 4)) >= 1
-    && new Date(`${value}T00:00:00Z`).toISOString?.() === `${value}T00:00:00.000Z`;
-}
-function calendarDate(value) {
-  try { return validDate(value); } catch { return false; }
-}
+// The API has no year 0.
+const isApiDate = (value) => /^(?!0000)\d{4}-/.test(value) && isCalendarDate(value);
 function validCSV(value, rule) {
   const entries = value.split(',');
   if (entries.length > rule.maxItems || new Set(entries).size !== entries.length) return false;
@@ -57,9 +48,9 @@ function compile(schema, description) {
       if (schema.minLength !== undefined) result = result.min(schema.minLength);
       if (schema.maxLength !== undefined) result = result.max(schema.maxLength);
       if (schema.pattern) result = result.regex(new RegExp(schema.pattern));
-      if (schema.format === 'date') result = result.refine(calendarDate, 'Use a real YYYY-MM-DD date');
+      if (schema.format === 'date') result = result.refine(isApiDate, 'Use a real YYYY-MM-DD date');
       if (schema.format === 'date-time') result = result.refine((value) => /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/.test(value)
-        && calendarDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value)), 'Use an RFC3339 timestamp');
+        && isApiDate(value.slice(0, 10)) && Number.isFinite(Date.parse(value)), 'Use an RFC3339 timestamp');
       if (schema.csv) result = result.refine((value) => validCSV(value, schema.csv), 'Use a bounded, unique list of permitted IDs');
       break;
     default: throw new Error('Unsupported reviewed operation schema');
@@ -120,8 +111,6 @@ export const operationDescriptors = catalog.operations.map((operation) => Object
   title: operation.title,
   description: operation.description,
   inputSchema: schemas.get(operation.id),
-  annotations: operation.annotations,
-  annotationJustifications: operation.annotation_justifications,
   async execute(args, request, signal) {
     const { path, query, method, body } = buildProductRequest(operation.id, args);
     return request(path, query, signal, { method, body });
