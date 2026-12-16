@@ -923,6 +923,14 @@ test('an empty local page does not report an empty slate', async () => {
   });
 });
 
+test('a long list of wrong values is refused with a short answer', async () => {
+  await withServer(async () => response({}), async (client) => {
+    const result = await client.callTool({ name: 'list_events', arguments: { sport_id: 4, date: '2026-12-15', market_ids: Array(1000).fill('') } });
+    assert.equal(result.isError, true);
+    assert.match(textResult(result), /more than the maximum of 1000 elements$/);
+  });
+});
+
 test('timeout, cancellation, oversized body, and redirects remain bounded and sanitized', async () => {
   await withServer(async () => {
     throw new DOMException('timed out', 'TimeoutError');
