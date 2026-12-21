@@ -322,6 +322,8 @@ test('an OAuth client without a valid token is told to connect the account', asy
     const initialize = await service.send({ path, headers, body: INITIALIZE });
     assert.deepEqual([initialize.status, initialize.headers['www-authenticate']], [401, CHALLENGE]);
     assert.equal(service.calls.exchange.length, exchanges);
+    // Only ChatGPT can connect an account, so the refusal names the address for every other app.
+    if (!exchanges) assert.match(initialize.json().error.message, /ChatGPT only\. Other apps use https:\/\/mcp\.therundown\.io\/mcp with an API key\.$/);
     // ChatGPT looks for the challenge of a tool call inside its result.
     for (const id of ['call-1', 7]) {
       const called = await service.send({ path, headers, body: { ...LIST_SPORTS, id } });

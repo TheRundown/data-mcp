@@ -359,7 +359,7 @@ export function createHostedServer({
       if (!credential && !discovery) {
         if (isOAuth && oauthToolError(res, body, linkingChallenge,
           'Connect a TheRundown account with OAuth before calling this tool.')) return;
-        jsonError(res, 401, isOAuth ? 'Connect a TheRundown account with OAuth before calling this method.'
+        jsonError(res, 401, isOAuth ? 'Connect a TheRundown account with OAuth before calling this method. This address works in ChatGPT only. Other apps use https://mcp.therundown.io/mcp with an API key.'
           : 'Send a Product API key in exactly one header: X-TheRundown-Key or Authorization: Bearer.', isOAuth ? oauthChallenge : {});
         return;
       }

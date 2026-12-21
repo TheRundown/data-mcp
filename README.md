@@ -9,7 +9,7 @@ Listing the tools needs no key and makes no Product API call. Every data tool ne
 ## Hosted server
 
 - `https://mcp.therundown.io/mcp` takes your API key in the `X-TheRundown-Key` header.
-- `https://mcp.therundown.io/oauth/mcp` takes a connected TheRundown account.
+- `https://mcp.therundown.io/oauth/mcp` takes a connected TheRundown account and works in ChatGPT only. Cursor, VS Code, Codex, Claude Code and every other app use the `/mcp` address with an API key.
 
 The [setup guide](https://docs.therundown.io/data-mcp) has the steps for each client. [HOSTED.md](HOSTED.md) is for running the HTTP adapter yourself. The documentation MCP at `https://docs.therundown.io/mcp` is a separate server and cannot return prices.
 

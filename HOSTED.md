@@ -30,7 +30,7 @@ The adapter listens on loopback. Put an HTTPS proxy in front of it that keeps th
 
 ## Connected accounts
 
-`POST /oauth/mcp` is for ChatGPT and other clients that connect a TheRundown account. The authorization server is `https://auth.therundown.io` and the scope is `mcp:read`. The metadata is at `GET /.well-known/oauth-protected-resource/oauth/mcp`. Clients must be registered before; there is no dynamic registration.
+`POST /oauth/mcp` connects a TheRundown account and works in ChatGPT only. Cursor, VS Code, Codex, Claude Code and every other client use `/mcp` with an API key. The authorization server is `https://auth.therundown.io` and the scope is `mcp:read`. The metadata is at `GET /.well-known/oauth-protected-resource/oauth/mcp`. ChatGPT registers itself with the authorization server, which accepts only ChatGPT's return address and refuses every other client.
 
 - Send one `Authorization: Bearer <token>` header. This route refuses API keys.
 - Listing tools and resources, `ping` and the brief need no token. Everything else does, also `initialize`.
