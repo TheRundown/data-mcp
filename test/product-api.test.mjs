@@ -98,6 +98,7 @@ test('permitted input is sent as given, with the published defaults', () => {
     ['v2GetPlayerStatsByEvent', { path, query: { player_ids: '1,2,3,4,5,6', stats_ids: '1,2,3,4,5,6,7,8,9,10,11,12' } }],
     ['v2GetMarketLinePriceHistory', { query: { market_line_price_ids: '1', from: '2026-10-03T12:00:00-05:00' } }],
     ['v2GetMarketHistoryByEvent', { path, query: { cursor: 'next_page-1=' } }],
+    ['v1GetMoneylines', { path: { id: '1' }, query: { include: 'all_periods', limit: 500, cursor: 'eyJ2IjoxfQ' } }],
     ['v2GetMarketsDelta', { query: { last_id: 5, ...token } }],
     ...['v2GetDelta', 'v1GetDelta', 'v1GetDeltaV2'].map((name) => [name, { query: { last_id: uuid, ...token } }]),
     ['v2GetConsensusByEvent', { path, query: { devig: 'shin', min_books: 5 } }],
@@ -111,6 +112,11 @@ test('permitted input is sent as given, with the published defaults', () => {
     assert.deepEqual({ ...query, ...input.query, ...defaults }, query, id);
     assert.deepEqual(body, input.body);
   }
+});
+
+test('V1 line history sends limit and cursor only when asked', () => {
+  // The gateway's OAuth list must allow a parameter before a connected account may send it.
+  assert.deepEqual(buildProductRequest('v1GetSpreads', { path: { id: '1' } }).query, {});
 });
 
 test('the input schemas tell an agent the choices, defaults, formats and limits', () => {

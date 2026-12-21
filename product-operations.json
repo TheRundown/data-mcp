@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "f735b96f01f75920011528ead82064b71553a8e52d4d6daed37b9c2ebef68f69",
+  "source_sha256": "e5076d5ac0c1eedc880178f164882a0dabe746ac1ebcf75e416639e66c2d8186",
   "fixed_origin": "https://therundown.io",
   "affiliate_exclusions": [
     27
@@ -6798,8 +6798,8 @@
       "name": "v1GetMoneylines",
       "method": "GET",
       "path": "/api/v1/lines/{id}/moneyline",
-      "title": "Get moneylines for an event",
-      "description": "Get moneylines for an event Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "title": "Get moneyline price history for a line",
+      "description": "Get moneyline price history for a line Returns recorded moneyline price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
@@ -6811,7 +6811,7 @@
             "minLength": 1,
             "pattern": "^[A-Za-z0-9-]+$"
           },
-          "description": "Event ID"
+          "description": "Line ID (`line_id`), not an event ID. Find it in a V1 event response at `lines.{affiliate_id}.line_id`, or with `include=all_periods` at `line_periods.{affiliate_id}.{period}.moneyline.line_id` (every period of a sportsbook's line shares the same line ID). Each line ID belongs to one sportsbook."
         },
         {
           "name": "include",
@@ -6823,6 +6823,29 @@
             ],
             "maxLength": 256
           },
+          "description": "Without `include`, only the pregame full-game price history is returned. With `include=all_periods`, rows are grouped by period (`period_full_game`, halves, quarters/periods) and in-play rows are returned under `period_live_full_game` (live full game, halves, and quarters/periods together; tell them apart by `period_id` and `period_description`). Live rows require a subscription with live odds access. Each period is paged on its own, so later pages contain only the periods that have older rows.",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          },
+          "description": "Rows per period on one page, newest first, from 1 to 5000. Without it the API uses 1000.",
+          "required": false
+        },
+        {
+          "name": "cursor",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1
+          },
+          "description": "Page token. Leave it out for the first page. While `meta.has_more` is `true`, send the same request again with `cursor` set to `meta.next_cursor`. A token works only on the same tool and with the same `include` setting; any other token returns HTTP 400.",
           "required": false
         }
       ],
@@ -6848,8 +6871,8 @@
       "name": "v1GetTotals",
       "method": "GET",
       "path": "/api/v1/lines/{id}/total",
-      "title": "Get totals (over/under) for an event",
-      "description": "Get totals (over/under) for an event Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "title": "Get total (over/under) price history for a line",
+      "description": "Get total (over/under) price history for a line Returns recorded over/under total price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
@@ -6860,7 +6883,8 @@
             "maxLength": 80,
             "minLength": 1,
             "pattern": "^[A-Za-z0-9-]+$"
-          }
+          },
+          "description": "Line ID (`line_id`), not an event ID. Find it in a V1 event response at `lines.{affiliate_id}.line_id`, or with `include=all_periods` at `line_periods.{affiliate_id}.{period}.moneyline.line_id` (every period of a sportsbook's line shares the same line ID). Each line ID belongs to one sportsbook."
         },
         {
           "name": "include",
@@ -6872,6 +6896,29 @@
             ],
             "maxLength": 256
           },
+          "description": "Without `include`, only the pregame full-game price history is returned. With `include=all_periods`, rows are grouped by period (`period_full_game`, halves, quarters/periods) and in-play rows are returned under `period_live_full_game` (live full game, halves, and quarters/periods together; tell them apart by `period_id` and `period_description`). Live rows require a subscription with live odds access. Each period is paged on its own, so later pages contain only the periods that have older rows.",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          },
+          "description": "Rows per period on one page, newest first, from 1 to 5000. Without it the API uses 1000.",
+          "required": false
+        },
+        {
+          "name": "cursor",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1
+          },
+          "description": "Page token. Leave it out for the first page. While `meta.has_more` is `true`, send the same request again with `cursor` set to `meta.next_cursor`. A token works only on the same tool and with the same `include` setting; any other token returns HTTP 400.",
           "required": false
         }
       ],
@@ -6897,8 +6944,8 @@
       "name": "v1GetTeamTotals",
       "method": "GET",
       "path": "/api/v1/lines/{id}/team_total",
-      "title": "Get team totals for an event",
-      "description": "Get team totals for an event Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "title": "Get team totals for a line",
+      "description": "Get team totals for a line Returns team-total price data for one sportsbook line, with period team totals when requested. For full in-play team-total history, use v2GetMarketHistoryByEvent with market_ids=96. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
@@ -6909,7 +6956,8 @@
             "maxLength": 80,
             "minLength": 1,
             "pattern": "^[A-Za-z0-9-]+$"
-          }
+          },
+          "description": "Line ID (`line_id`), not an event ID. Find it in a V1 event response at `lines.{affiliate_id}.line_id`, or with `include=all_periods` at `line_periods.{affiliate_id}.{period}.moneyline.line_id` (every period of a sportsbook's line shares the same line ID). Each line ID belongs to one sportsbook."
         },
         {
           "name": "include",
@@ -6921,6 +6969,7 @@
             ],
             "maxLength": 256
           },
+          "description": "Set to `all_periods` to include period team totals and, with live odds access, in-play team totals (returned under `period_live_full_game`).",
           "required": false
         }
       ],
@@ -6946,8 +6995,8 @@
       "name": "v1GetSpreads",
       "method": "GET",
       "path": "/api/v1/lines/{id}/spread",
-      "title": "Get spreads for an event",
-      "description": "Get spreads for an event Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "title": "Get spread price history for a line",
+      "description": "Get spread price history for a line Returns recorded spread and handicap price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
@@ -6958,7 +7007,8 @@
             "maxLength": 80,
             "minLength": 1,
             "pattern": "^[A-Za-z0-9-]+$"
-          }
+          },
+          "description": "Line ID (`line_id`), not an event ID. Find it in a V1 event response at `lines.{affiliate_id}.line_id`, or with `include=all_periods` at `line_periods.{affiliate_id}.{period}.moneyline.line_id` (every period of a sportsbook's line shares the same line ID). Each line ID belongs to one sportsbook."
         },
         {
           "name": "include",
@@ -6970,6 +7020,29 @@
             ],
             "maxLength": 256
           },
+          "description": "Without `include`, only the pregame full-game price history is returned. With `include=all_periods`, rows are grouped by period (`period_full_game`, halves, quarters/periods) and in-play rows are returned under `period_live_full_game` (live full game, halves, and quarters/periods together; tell them apart by `period_id` and `period_description`). Live rows require a subscription with live odds access. Each period is paged on its own, so later pages contain only the periods that have older rows.",
+          "required": false
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 5000
+          },
+          "description": "Rows per period on one page, newest first, from 1 to 5000. Without it the API uses 1000.",
+          "required": false
+        },
+        {
+          "name": "cursor",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1
+          },
+          "description": "Page token. Leave it out for the first page. While `meta.has_more` is `true`, send the same request again with `cursor` set to `meta.next_cursor`. A token works only on the same tool and with the same `include` setting; any other token returns HTTP 400.",
           "required": false
         }
       ],
