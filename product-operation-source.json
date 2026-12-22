@@ -5045,6 +5045,17 @@
           "schema": {
             "type": "integer"
           }
+        },
+        {
+          "name": "include",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "teams"
+            ]
+          },
+          "description": "Set to `teams` to add `away_team_detail` and `home_team_detail` to each event."
         }
       ],
       "request_body": null,
