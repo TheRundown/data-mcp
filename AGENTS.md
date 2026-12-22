@@ -33,8 +33,10 @@ There are 87 tools: six shortcuts, 78 REST operations and three live captures. [
 A live capture records at most 5 seconds, 50 frames or 256 KiB, and then closes its stream. Nothing keeps running and nothing reconnects. Report its `incomplete` and `gaps` fields. Only plays can resume; stats need a REST call for the starting values.
 
 Prematch markets `1`, `2`, and `3` are distinct from live variants `41`, `42`,
-and `43`; request live variants explicitly. Dated event reads default to
-`main_line=true`, `hide_closed=true`, and `include=all_periods`. Futures access
+and `43`; request live variants explicitly. `list_events` and `get_main_lines`
+look only at open main lines of the `market_ids` you send. First halves and other
+periods have market IDs of their own, which `list_markets` shows. A plan can leave
+out periods, live odds and books without an error; `usage` shows it. Futures access
 is an Ultra+ capability, and WebSocket delivery is available only on an eligible
 Ultra plan or higher. Do not promise either capability from a catalog response.
 

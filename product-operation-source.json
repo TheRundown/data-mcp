@@ -898,19 +898,6 @@
             "type": "string"
           },
           "description": "Comma-separated event status strings to exclude"
-        },
-        {
-          "name": "include",
-          "in": "query",
-          "required": false,
-          "schema": {
-            "type": "string",
-            "enum": [
-              "all_periods"
-            ]
-          },
-          "description": "Source-supported period inclusion flag; normal plan/live-period entitlement enforcement still applies. Existing Data MCP uses all_periods.",
-          "source": "pkg/lines/line_dal.go:1264; pkg/events/v2.go:249"
         }
       ],
       "request_body": null,

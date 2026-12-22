@@ -353,8 +353,9 @@ test('every OAuth request is exchanged anew, and Product sees only the delegated
       headers: { ...bearer(), 'X-TheRundown-MCP-Service': SECRET, 'Content-Type': 'application/json', Accept: 'application/json' },
     });
   }
-  for (const { url, headers } of product) {
+  for (const { url, headers: { 'User-Agent': program, ...headers } } of product) {
     assert.equal(url, 'https://therundown.io/api/v2/sports');
+    assert.match(program, /^therundown-data\//);
     assert.deepEqual(headers, { 'X-TheRundown-Key': DELEGATED, Accept: 'application/json' });
   }
 });

@@ -66,7 +66,7 @@ test('input outside the reviewed schema is refused', () => {
     ['v2GetOutliers', { query: { sport_id: 4, date: '2026-10-03', affiliate_id: 27 } }],
     ['v2GetMarketsDelta', ...['', 'a\nb'].map((affiliate_visibility_token) => ({ query: { last_id: 5, affiliate_visibility_token } })),
       ...[0, -1, 5001, Infinity, NaN].map((limit) => ({ query: { last_id: 1, limit } }))],
-    ['v2GetEventsBySportAndDate', { path: day, query: { offset: 841 } }, { path: day, query: { offset: -841 } }],
+    ['v2GetEventsBySportAndDate', ...[{ offset: 841 }, { offset: -841 }, { include: 'all_periods' }].map((query) => ({ path: day, query }))],
     // Without sports, a date alone would load the day of every sport.
     ['v2GetEventsByDate', { path: { date: day.date }, query: { offset: 300 } }], ['v2GetDatesBySportIDs', { query: { offset: 300 } }],
     ['v2GetHedgeOpportunities', { query: { type: 'propposev' } }],
@@ -92,7 +92,7 @@ test('permitted input is sent as given, with the published defaults', () => {
     ['v2GetSports', {}],
     ['v2GetEventByID', { path, query: { affiliate_ids: '0' } }],
     ['v2GetEventsBySportAndDate',
-      { path: day, query: { main_line: 'false', hide_closed: 'false', include: 'all_periods', affiliate_ids: '19,23', offset: -840 } }],
+      { path: day, query: { main_line: 'false', hide_closed: 'false', affiliate_ids: '19,23', offset: -840 } }],
     ['v2GetEventsByDate', { path: { date: day.date },
       query: { sport_ids: '2,4', offset: 300, market_ids: '1,2', affiliate_ids: '19,23', main_line: 'true' } }],
     ['v2GetDatesBySportIDs', { query: { sport_ids: '2,4', offset: 300 } }],

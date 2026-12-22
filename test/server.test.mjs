@@ -68,9 +68,9 @@ const SCHEDULE = { event_name: 'Open', league_name: 'PGA', season_year: 2026 };
 const SETTLEMENT = { status: 'settled', settled_at: '2026-12-31T00:00:00Z', winning_line: 1.5, winning_participant_id: 7 };
 const META = { count: 1, total: 3, has_more: true, next_cursor: 'next' };
 const MARKET = { id: 41, name: 'Live Moneyline', description: 'Who wins', period_id: 1, live: true, live_variant_id: 1 };
-const USAGE = Object.fromEntries(['x-data-delay-seconds', 'x-websocket-access', 'x-tier', 'x-datapoints', 'x-datapoints-used',
-  'x-datapoints-remaining', 'x-datapoints-limit', 'x-datapoints-period', 'x-datapoints-reset', 'x-datapoints-monthly-remaining',
-  'x-datapoints-monthly-reset'].map((name, i) => [name, `${i}`]));
+const USAGE = Object.fromEntries(['x-data-delay-seconds', 'x-websocket-access', 'x-tier', 'x-periods', 'x-live-odds-access',
+  'x-bookmakers', 'x-datapoints', 'x-datapoints-used', 'x-datapoints-remaining', 'x-datapoints-limit', 'x-datapoints-period',
+  'x-datapoints-reset', 'x-datapoints-monthly-remaining', 'x-datapoints-monthly-reset'].map((name, i) => [name, `${i}`]));
 
 test('the six curated tools send their filters, and answer with nothing but the promised fields and types', async (t) => {
   let body;
@@ -96,7 +96,7 @@ test('the six curated tools send their filters, and answer with nothing but the 
     ['list_markets', { sport_id: 40, date: '2026-09-07', offset: 60 }, '/sports/40/markets/2026-09-07?hide_closed_markets=1&offset=60',
       { 40: [{ ...MARKET, private: 'x' }] }, page([MARKET])],
     ['list_events', { sport_id: 3, date: '2026-09-06', offset: 60, market_ids: [1, 41] },
-      '/sports/3/events/2026-09-06?market_ids=1,41&affiliate_ids=19,23&main_line=true&hide_closed=true&include=all_periods&offset=60',
+      '/sports/3/events/2026-09-06?market_ids=1,41&affiliate_ids=19,23&main_line=true&offset=60',
       { events: [
         { ...EVENT, private: 'x', score: { ...SCORE, private: 'x' }, teams_normalized: [{ ...TEAM, private: 'x' }], teams: [],
           markets: [{ market_id: 1 }, { market_id: '2' }, null] },
@@ -117,10 +117,10 @@ test('the six curated tools send their filters, and answer with nothing but the 
       '/sports/events/2026-09-06?sport_ids=3,4&market_ids=1,2,3&affiliate_ids=19,23&main_line=true&offset=60',
       { events: [{ ...EVENT, score: null }] }, page([{ ...EVENT, score: null, teams: [], market_ids: [] }])],
     ['list_events', { sport_ids: [4], date: '2026-09-06' },
-      '/sports/4/events/2026-09-06?market_ids=1,2,3&affiliate_ids=19,23&main_line=true&hide_closed=true&include=all_periods&offset=0',
+      '/sports/4/events/2026-09-06?market_ids=1,2,3&affiliate_ids=19,23&main_line=true&offset=0',
       { events: [{ ...EVENT, score: null }] }, page([{ ...EVENT, score: null, teams: [], market_ids: [] }])],
     ['get_main_lines', { event_id: 'evt-1', affiliate_ids: AFFILIATES },
-      `/events/evt-1?market_ids=1,2,3&affiliate_ids=${AFFILIATES}&main_line=true&hide_closed=true`,
+      `/events/evt-1?market_ids=1,2,3&affiliate_ids=${AFFILIATES}&main_line=true`,
       { events: [{ event_id: 'evt-2' }, { ...EVENT, markets: marketRows(1) }] },
       { event: { ...EVENT, teams: [], market_ids: [999, 1, 1] }, ...page(lineRows(1)) }],
     ['list_futures', { sport_id: 40, market_ids: [1141], affiliate_ids: AFFILIATES, limit: 3, cursor: 'this', include_settled: true },
@@ -153,7 +153,8 @@ test('the six curated tools send their filters, and answer with nothing but the 
     for (const key of searchParams.keys()) assert.ok(parameters.some((parameter) => parameter.name === key), `${name} sends ${key}`);
     assert.equal(source_url, sent.url);
     assert.ok(Date.parse(retrieved_at) <= Date.now());
-    assert.deepEqual([sent.method, sent.redirect, sent.headers], ['GET', 'error', { 'X-TheRundown-Key': KEY, Accept: 'application/json' }]);
+    assert.deepEqual([sent.method, sent.redirect, sent.headers], ['GET', 'error', { 'X-TheRundown-Key': KEY, Accept: 'application/json',
+      'User-Agent': `therundown-data/${packageJson.version}` }]);
   }
 });
 
