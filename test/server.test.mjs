@@ -178,7 +178,13 @@ test('an empty answer says what was asked for', async (t) => {
       { sport_ids: [3, 4], date: day.date, date_boundary_offset_minutes: 0, timezone: 'UTC', ...filters }],
     ['list_events', { ...day, page: 2 }, { events: [EVENT] }, /^Page 2 is beyond the 1 returned results/, { ...utc, ...filters },
       'page_out_of_range'],
-    ['get_main_lines', { event_id: 'evt-1' }, { events: [EVENT] }, /No open main-line prices/, { event_id: 'evt-1', ...filters }],
+    ...[
+      [{}, /filters\. usage shows/],
+      [{ event_date: '2099-01-01T00:00:00Z', score: { event_status: 'STATUS_SCHEDULED' } }, /filters\. usage shows/],
+      [{ event_date: '2026-09-06T17:00:00Z', score: { event_status: 'STATUS_FINAL' } }, /start has passed \(event_status: STATUS_FINAL\)\. Pre-match prices close/],
+      [{ event_date: '2026-09-06T17:00:00Z' }, /start has passed \(event_status: unknown\)/],
+    ].map(([game, message]) => ['get_main_lines', { event_id: 'evt-1' }, { events: [{ event_id: 'evt-1', ...game }] },
+      message, { event_id: 'evt-1', ...filters }]),
     ['list_futures', { sport_id: 3, cursor: 'this' }, { events: [] }, /No futures competitions/,
       { sport_id: 3, ...filters, market_ids: [1141], include_settled: false, cursor_provided: true }],
   ]) {

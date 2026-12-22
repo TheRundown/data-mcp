@@ -602,8 +602,11 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
       source_url: result.source_url, retrieved_at: result.retrieved_at, usage: result.usage, event_id: args.event_id,
     });
     result.data = { event: eventSummary(event), ...pageOf(mainLineRows(event, args), args) };
+    const started = Date.parse(event.event_date) <= Date.now()
+      ? ` The scheduled start has passed (event_status: ${result.data.event.score?.event_status ?? 'unknown'}). Pre-match prices close when a game starts; during a game, live prices are in markets 41/42/43.`
+      : '';
     return withEmptyExplanation(result, result.data.items.length,
-      'No open main-line prices returned for this event within the requested market and affiliate filters. usage shows what the plan leaves out. Do not infer overall coverage or invent prices.',
+      `No open main-line prices returned for this event within the requested market and affiliate filters.${started} usage shows what the plan leaves out. Do not infer overall coverage or invent prices.`,
       { event_id: args.event_id, market_ids: args.market_ids, affiliate_ids: args.affiliate_ids });
   });
 
