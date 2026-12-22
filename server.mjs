@@ -606,7 +606,7 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
     });
     result.data = { event: eventSummary(event), ...pageOf(mainLineRows(event, args), args) };
     const started = Date.parse(event.event_date) <= Date.now()
-      ? ` The scheduled start has passed (event_status: ${result.data.event.score?.event_status ?? 'unknown'}). Pre-match prices close when a game starts: for the last ones call v2GetEventByID with line_scope main and include_live false. During a game, live prices are in markets 41/42/43.`
+      ? ` The scheduled start has passed (event_status: ${result.data.event.score?.event_status ?? 'unknown'}). Pre-match prices close when a game starts: for the last ones call v2GetEventByID with line_scope main and include_live false. During a game, live prices are in markets 41/42/43, if the plan has live odds.`
       : '';
     return withEmptyExplanation(result, result.data.items.length,
       `No open main-line prices returned for this event within the requested market and affiliate filters.${started} usage shows what the plan leaves out. Do not infer overall coverage or invent prices.`,
