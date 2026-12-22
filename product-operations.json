@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "a83b39ab613bffb2ef2b491e15af3c00ee569e48f7e3c58ef9fbb78b2e003c6e",
+  "source_sha256": "0cfb490ef0e00a5a21a5509efceb757454dedb0228ad0359aadd40f915c3a9d1",
   "fixed_origin": "https://therundown.io",
   "affiliate_exclusions": [
     27
@@ -7284,6 +7284,19 @@
             "minimum": 1,
             "maximum": 2147483647
           },
+          "required": false
+        },
+        {
+          "name": "include",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "teams"
+            ],
+            "maxLength": 256
+          },
+          "description": "Set to `teams` to add `away_team_detail` and `home_team_detail` to each event.",
           "required": false
         }
       ],

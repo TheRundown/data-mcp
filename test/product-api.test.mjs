@@ -105,7 +105,7 @@ test('permitted input is sent as given, with the published defaults', () => {
     ...['v2GetDelta', 'v1GetDelta', 'v1GetDeltaV2'].map((name) => [name, { query: { last_id: uuid, ...token } }]),
     ['v2GetConsensusByEvent', { path, query: { devig: 'shin', min_books: 5 } }],
     ['v2GetConsensusBySportAndDate', { path: day }, { include_books: false }],
-    ['v1GetScheduleBySport', { path: { sportID: 4 }, query: { limit: 500 } }],
+    ['v1GetScheduleBySport', { path: { sportID: 4 }, query: { limit: 500, include: 'teams' } }],
     ['v2GetHedgeOpportunities', {}, { type: '2ways', limit: 20 }],
     ['v2GetDislocationsBySportAndDate', { path: day },
       { venue_type: 'exchange', min_edge_bps: 50, min_liquidity_usd: 100, sort: 'edge', devig: 'power' }],
