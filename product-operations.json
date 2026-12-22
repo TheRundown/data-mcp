@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "57bce79bf129e87dd9d19492d76848273926e9e1cc368e49684b234f7ca5f0be",
+  "source_sha256": "bc18ba60da00a9e8c3067577430da1765cc88aab63061e5f34d9cee2bd9c66de",
   "fixed_origin": "https://therundown.io",
   "affiliate_exclusions": [
     27
@@ -1095,7 +1095,7 @@
       "method": "GET",
       "path": "/api/v2/sports/events/{date}",
       "title": "Get events across sports for a date",
-      "description": "Get events across sports for a date Returns every game of the named sports on one date, with scores, teams and prices. Name the markets and books you need with market_ids and affiliate_ids: without them a busy day can be many megabytes. To list games without prices, call list_events. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get events across sports for a date Returns every game of the named sports on one date, with scores, teams and prices. Name the markets and books you need with market_ids and affiliate_ids, and send main_line=true unless you need alternate lines: without them a busy day can be many megabytes. To list games without prices, call list_events. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "date",
@@ -1254,7 +1254,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/events/{date}",
       "title": "Get events with markets for a sport and date",
-      "description": "Get events with markets for a sport and date Returns events with full market/odds data for the specified sport and date. This is the primary endpoint for building odds screens.\n\n`main_line=true` also excludes closed prices while selecting main lines.\n\nFor known zero-delay access, this response's positive whole-integer `meta.delta_last_id` can bootstrap `/api/v2/markets/delta` only when this response explicitly reports `X-Data-Delay-Seconds: 0`. If that header is positive, absent, or invalid, use scoped snapshots instead; do not start market-delta polling with `0`.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get events with markets for a sport and date Returns events with full market/odds data for the specified sport and date. This is the primary endpoint for building odds screens. For several sports on one date, make one v2GetEventsByDate call with market_ids, affiliate_ids and main_line=true, not one call per sport.\n\n`main_line=true` also excludes closed prices while selecting main lines.\n\nFor known zero-delay access, this response's positive whole-integer `meta.delta_last_id` can bootstrap `/api/v2/markets/delta` only when this response explicitly reports `X-Data-Delay-Seconds: 0`. If that header is positive, absent, or invalid, use scoped snapshots instead; do not start market-delta polling with `0`.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",

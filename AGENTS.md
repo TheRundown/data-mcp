@@ -26,7 +26,7 @@ State empty, closed, stale, unauthorized, and unavailable results as returned. D
 
 Use IDs from current API responses rather than guessing them. Exclude retired affiliate ID `27` even when stale reference data includes it. Use only public Product API mappings and credential-free source URLs.
 
-Keep `THERUNDOWN_API_KEY` in the local environment or a client secret mechanism, and send it only in `X-TheRundown-Key`. Do not place real keys in prompts, source files, URLs, examples, logs, or client bundles. Respect plan entitlements, data delay, `X-Datapoints` usage, and `Retry-After`; read-only calls can be billed. Keep requests bounded and do not retry automatically after errors.
+Keep `THERUNDOWN_API_KEY` in the local environment or a client secret mechanism, and send it only in `X-TheRundown-Key`. Do not place real keys in prompts, source files, URLs, examples, logs, or client bundles. Respect plan entitlements, data delay, `X-Datapoints` usage, and `Retry-After`; read-only calls can be billed. Keep requests bounded. Plans limit requests per second, and the Free plan allows one: make one call per second there, not several at once. When `limit_reason` is `request_rate`, wait `retry_after` seconds, then make the refused calls again, one at a time. Do not retry other errors automatically.
 
 There are 87 tools: six shortcuts, 78 REST operations and three live captures. [COVERAGE.md](COVERAGE.md) lists them. Prefer V2; V1 is for existing integrations.
 
