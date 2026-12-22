@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "bc18ba60da00a9e8c3067577430da1765cc88aab63061e5f34d9cee2bd9c66de",
+  "source_sha256": "a83b39ab613bffb2ef2b491e15af3c00ee569e48f7e3c58ef9fbb78b2e003c6e",
   "fixed_origin": "https://therundown.io",
   "affiliate_exclusions": [
     27
@@ -1429,20 +1429,6 @@
           },
           "description": "Comma-separated event status strings to exclude",
           "required": false
-        },
-        {
-          "name": "include",
-          "in": "query",
-          "required": false,
-          "schema": {
-            "type": "string",
-            "enum": [
-              "all_periods"
-            ],
-            "maxLength": 256
-          },
-          "description": "Source-supported period inclusion flag; normal plan/live-period entitlement enforcement still applies. Existing Data MCP uses all_periods.",
-          "source": "pkg/lines/line_dal.go:1264; pkg/events/v2.go:249"
         }
       ],
       "body": null,

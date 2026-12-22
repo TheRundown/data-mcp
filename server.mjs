@@ -33,7 +33,12 @@ operation tools; the original convenience tools return curated identities.
 Resolve an exact event_id with list_events before get_main_lines. A day starts
 at midnight UTC unless offset moves it. For US games send offset 300 with the US
 Eastern date. Prematch markets 1/2/3 and live markets 41/42/43 are distinct.
-Dated odds reads use main_line=true, hide_closed=true, and include=all_periods.
+list_events and get_main_lines look only at open main lines of the market_ids you
+send, by default for the full game. First halves and other periods have market IDs
+of their own, which list_markets shows. A plan can leave out periods, live odds and
+books without an error: usage then shows x-periods: fullgame, x-live-odds-access:
+false, or the plan's books in x-bookmakers. Say that the plan leaves them out, not
+that no such lines exist.
 Futures use list_futures and opaque cursors. A page is not a complete listing.
 Empty results describe only the returned scope, not overall coverage.
 
@@ -72,12 +77,14 @@ it does not call the Product API or return authenticated odds.
 ## First conversation
 
 ${FIRST_CONVERSATION}`;
+const SERVER = { name: 'therundown-data', version: '0.4.0' };
 const RETIRED_AFFILIATES = new Set([27]);
 const USAGE_HEADERS = [
   'x-datapoints', 'x-datapoints-used', 'x-datapoints-remaining',
   'x-datapoints-limit', 'x-datapoints-period', 'x-datapoints-reset',
   'x-datapoints-monthly-remaining', 'x-datapoints-monthly-reset',
   'x-data-delay-seconds', 'x-websocket-access', 'x-tier',
+  'x-periods', 'x-live-odds-access', 'x-bookmakers',
 ];
 
 class ApiError extends Error {
@@ -376,7 +383,7 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
     throw new Error('Set THERUNDOWN_API_KEY in the MCP process environment.');
   }
   apiKey = apiKey?.trim() || undefined;
-  const server = new McpServer({ name: 'therundown-data', version: '0.4.0' }, {
+  const server = new McpServer(SERVER, {
     instructions: AGENT_BRIEF,
     // Every wrong list entry gets its own error text, so a 64 KiB request could get a 7 MB answer. A longer input is
     // refused before it is checked. The largest valid input of any tool has about 800 list entries and keys.
@@ -427,7 +434,8 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
     for (const [key, value] of Object.entries(query)) if (value !== undefined) url.searchParams.set(key, String(value));
     const response = await fetchImpl(url, {
       method,
-      headers: { 'X-TheRundown-Key': apiKey, Accept: 'application/json', ...(body && { 'Content-Type': 'application/json' }) },
+      headers: { 'X-TheRundown-Key': apiKey, Accept: 'application/json', 'User-Agent': `${SERVER.name}/${SERVER.version}`,
+        ...(body && { 'Content-Type': 'application/json' }) },
       body: JSON.stringify(body),
       redirect: 'error',
       // `signal` already contains requestSignal. Given twice, Node 22 keeps about 1.5 KB of memory for every request.
@@ -554,25 +562,25 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
       { sport_id: args.sport_id, live: args.live });
   });
 
-  const oddsQuery = ({ market_ids, affiliate_ids }) => ({ market_ids, affiliate_ids, main_line: true, hide_closed: true });
+  // main_line=true also leaves out closed prices.
+  const oddsQuery = ({ market_ids, affiliate_ids }) => ({ market_ids, affiliate_ids, main_line: true });
 
   tool('list_events', {
     title: 'List events',
     description: 'Find event IDs and summaries for one date and one sport, or for several sports in one call with sport_ids. Do not use this tool for futures or as a price quote; use the returned exact event ID with get_main_lines. Defaults to open main lines for prematch markets 1/2/3 and affiliates 19/23. Each local page refetches a metered snapshot.',
     input: z.strictObject({
       sport_id: id.optional().describe('One canonical sport ID. For several sports send sport_ids.'),
-      sport_ids: z.array(id).min(1).max(50).optional().describe('Canonical sport IDs to read in one call, not one call per sport.'),
+      sport_ids: z.array(id).min(1).max(50).optional().describe('Canonical sport IDs to read in one call, not one call per sport. Send limit 200 with it: every page reads all of them again.'),
       date: calendarDate, offset: dateOffset.default(0), ...filters, ...paging,
     }),
     output: outputSchema(z.strictObject(pageOutput(eventOutput))),
   }, async (args, signal) => {
     const sports = [...new Set([args.sport_id ?? [], args.sport_ids ?? []].flat())];
     if (sports.length === 0) throw new ApiError('invalid_input', 'Send sport_id, or sport_ids for several sports.');
+    const query = { ...oddsQuery(args), offset: args.offset };
     const result = sports.length === 1
-      ? await request(`/api/v2/sports/${sports[0]}/events/${args.date}`, { ...oddsQuery(args), include: 'all_periods', offset: args.offset }, signal)
-      : await request(`/api/v2/sports/events/${args.date}`, {
-        sport_ids: sports, market_ids: args.market_ids, affiliate_ids: args.affiliate_ids, main_line: true, offset: args.offset,
-      }, signal);
+      ? await request(`/api/v2/sports/${sports[0]}/events/${args.date}`, query, signal)
+      : await request(`/api/v2/sports/events/${args.date}`, { sport_ids: sports, ...query }, signal);
     result.data = pageOf(expected(result.data?.events).map(eventSummary), args);
     return withEmptyExplanation(result, result.data.items.length,
       `No events returned for sport ${sports.join(', ')} on ${args.date} with date-boundary offset ${args.offset} minutes${args.offset === 0 ? ' (UTC)' : ''} within the requested market and affiliate filters. This does not establish overall coverage.`,
@@ -594,7 +602,7 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
     });
     result.data = { event: eventSummary(event), ...pageOf(mainLineRows(event, args), args) };
     return withEmptyExplanation(result, result.data.items.length,
-      'No open main-line prices returned for this event within the requested market and affiliate filters. Do not infer overall coverage or invent prices.',
+      'No open main-line prices returned for this event within the requested market and affiliate filters. usage shows what the plan leaves out. Do not infer overall coverage or invent prices.',
       { event_id: args.event_id, market_ids: args.market_ids, affiliate_ids: args.affiliate_ids });
   });
 
