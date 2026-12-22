@@ -35,10 +35,11 @@ at midnight UTC unless offset moves it. For US games send offset 300 with the US
 Eastern date. Prematch markets 1/2/3 and live markets 41/42/43 are distinct.
 list_events and get_main_lines look only at open main lines of the market_ids you
 send, by default for the full game. First halves and other periods have market IDs
-of their own, which list_markets shows. A plan can leave out periods, live odds and
-books without an error: usage then shows x-periods: fullgame, x-live-odds-access:
-false, or the plan's books in x-bookmakers. Say that the plan leaves them out, not
-that no such lines exist.
+of their own, which list_markets shows. A plan can leave out periods, props, live
+odds and books without an error: usage then shows x-periods: fullgame (moneyline,
+spread and total of the full game only), x-live-odds-access: false, or the plan's
+books in x-bookmakers. Say that the plan leaves them out, not that no such lines
+exist.
 Futures use list_futures and opaque cursors. A page is not a complete listing.
 Empty results describe only the returned scope, not overall coverage.
 

@@ -36,7 +36,7 @@ Prematch markets `1`, `2`, and `3` are distinct from live variants `41`, `42`,
 and `43`; request live variants explicitly. `list_events` and `get_main_lines`
 look only at open main lines of the `market_ids` you send. First halves and other
 periods have market IDs of their own, which `list_markets` shows. A plan can leave
-out periods, live odds and books without an error; `usage` shows it. Futures access
+out periods, props, live odds and books without an error; `usage` shows it. Futures access
 is an Ultra+ capability, and WebSocket delivery is available only on an eligible
 Ultra plan or higher. Do not promise either capability from a catalog response.
 
