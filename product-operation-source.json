@@ -683,7 +683,7 @@
       "method": "GET",
       "path": "/api/v2/sports/events/{date}",
       "summary": "Get events across sports for a date",
-      "description": "Returns every game of the named sports on one date, with scores, teams and prices. Name the markets and books you need with market_ids and affiliate_ids, and send main_line=true unless you need alternate lines: without them a busy day can be many megabytes. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the last main lines before the start, with `closed_at`. To list games without prices, call list_events.",
+      "description": "Returns every game of the named sports on one date, with scores, teams and prices. Name the markets and books you need with market_ids and affiliate_ids, and send main_line=true unless you need alternate lines: without them a busy day can be many megabytes. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Days before September 8, 2026 lack spreads and totals this way; v2GetClosingBySportAndDate has them if your plan's history reaches back that far. To list games without prices, call list_events.",
       "parameters": [
         {
           "name": "date",
@@ -801,7 +801,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/events/{date}",
       "summary": "Get events with markets for a sport and date",
-      "description": "Returns events with full market/odds data for the specified sport and date. This is the primary endpoint for building odds screens. For several sports on one date, make one v2GetEventsByDate call with market_ids, affiliate_ids and main_line=true, not one call per sport.\n\n`main_line=true` also excludes closed prices while selecting main lines. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the last main lines before the start, with `closed_at`.\n\nFor known zero-delay access, this response's positive whole-integer `meta.delta_last_id` can bootstrap `/api/v2/markets/delta` only when this response explicitly reports `X-Data-Delay-Seconds: 0`. If that header is positive, absent, or invalid, use scoped snapshots instead; do not start market-delta polling with `0`.\n",
+      "description": "Returns events with full market/odds data for the specified sport and date. This is the primary endpoint for building odds screens. For several sports on one date, make one v2GetEventsByDate call with market_ids, affiliate_ids and main_line=true, not one call per sport.\n\n`main_line=true` also excludes closed prices while selecting main lines. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Days before September 8, 2026 lack spreads and totals this way; v2GetClosingBySportAndDate has them if your plan's history reaches back that far.\n\nFor known zero-delay access, this response's positive whole-integer `meta.delta_last_id` can bootstrap `/api/v2/markets/delta` only when this response explicitly reports `X-Data-Delay-Seconds: 0`. If that header is positive, absent, or invalid, use scoped snapshots instead; do not start market-delta polling with `0`.\n",
       "parameters": [
         {
           "name": "sportID",
@@ -1902,7 +1902,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}",
       "summary": "Get a single event with markets",
-      "description": "`main_line=true` also excludes closed prices while selecting main lines.\n\nPre-match prices close when a game starts. For the last main lines before that, send `line_scope=main` and `include_live=false` instead of `main_line=true`. `closed_at` is when the sportsbook closed the price, which can be minutes after the scheduled start. If one side has several prices from a sportsbook, the latest `closed_at` is the last one. Games before September 8, 2026 lack spreads and totals this way; v2GetEventClosing has them if your plan's history reaches back that far.",
+      "description": "`main_line=true` also excludes closed prices while selecting main lines.\n\nPre-match prices close when a game starts. For a game that has started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market. `closed_at` is that moment, which can be minutes after the scheduled start. If one side has several prices from a sportsbook, the latest `closed_at` is the last one. Games before September 8, 2026 lack spreads and totals this way; v2GetEventClosing has them if your plan's history reaches back that far.",
       "parameters": [
         {
           "name": "eventID",
