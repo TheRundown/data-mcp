@@ -35,7 +35,9 @@ at midnight UTC unless offset moves it. For US games send offset 300 with the US
 Eastern date. Prematch markets 1/2/3 and live markets 41/42/43 are distinct.
 list_events and get_main_lines look only at open main lines of the market_ids you
 send, by default for the full game. First halves and other periods have market IDs
-of their own, which list_markets shows. A plan can leave out periods, props, live
+of their own, which list_markets shows. Prematch prices close when a game starts:
+for the last ones call v2GetEventByID with line_scope main and include_live false.
+A plan can leave out periods, props, live
 odds and books without an error: usage then shows x-periods: fullgame (moneyline,
 spread and total of the full game only), x-live-odds-access: false, or the plan's
 books in x-bookmakers. Say that the plan leaves them out, not that no such lines
@@ -596,14 +598,15 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
     }),
     output: outputSchema(z.strictObject({ event: eventOutput, ...pageOutput(mainLineOutput) })),
   }, async (args, signal) => {
-    const result = await request(`/api/v2/events/${args.event_id}`, oddsQuery(args), signal);
+    // Without include_live=false the API adds and bills live markets, which mainLineRows leaves out.
+    const result = await request(`/api/v2/events/${args.event_id}`, { ...oddsQuery(args), include_live: false }, signal);
     const event = expected(result.data?.events).find((item) => item.event_id === args.event_id);
     if (!event) throw new ApiError('event_not_found', 'The API returned no matching event. Rediscover the ID and check the date.', {
       source_url: result.source_url, retrieved_at: result.retrieved_at, usage: result.usage, event_id: args.event_id,
     });
     result.data = { event: eventSummary(event), ...pageOf(mainLineRows(event, args), args) };
     const started = Date.parse(event.event_date) <= Date.now()
-      ? ` The scheduled start has passed (event_status: ${result.data.event.score?.event_status ?? 'unknown'}). Pre-match prices close when a game starts; during a game, live prices are in markets 41/42/43.`
+      ? ` The scheduled start has passed (event_status: ${result.data.event.score?.event_status ?? 'unknown'}). Pre-match prices close when a game starts: for the last ones call v2GetEventByID with line_scope main and include_live false. During a game, live prices are in markets 41/42/43.`
       : '';
     return withEmptyExplanation(result, result.data.items.length,
       `No open main-line prices returned for this event within the requested market and affiliate filters.${started} usage shows what the plan leaves out. Do not infer overall coverage or invent prices.`,

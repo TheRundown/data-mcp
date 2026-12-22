@@ -53,7 +53,7 @@ test('input outside the reviewed schema is refused', () => {
     ['v2GetSports', ...['url', 'method', 'headers', 'key', 'origin', 'body', 'query'].map((name) => ({ [name]: 'caller' }))],
     ['v2GetEventByID', {}, { path: { ...path, extra: 1 } },
       ...['../sports', '%2fadmin', 'event?key=hidden', 'event#part', 'event\n', 'é', '', 'a'.repeat(81)].map((eventID) => ({ path: { eventID } })),
-      ...['key', 'api_key', 'affiliate_id', 'hideClosed', 'limit'].map((name) => event({ [name]: 1 })), event({ include: 'all_periods' }),
+      ...['key', 'api_key', 'affiliate_id', 'hideClosed', 'limit'].map((name) => event({ [name]: 1 })), ...[{ include: 'all_periods' }, { line_scope: 'closed' }, { include_live: '0' }].map(event),
       ...['27', '19,27', '19,19', '0,19', '00', '019', '19,', '19, 23', '-1', '1,2,3,4,5,6,7,8,9,10,11']
         .map((affiliate_ids) => event({ affiliate_ids })),
       ...['1,1', '0', '1,2,3,4,5,6,7,8,9,10,11,12,13', '2147483648'].map((market_ids) => event({ market_ids }))],
@@ -91,6 +91,11 @@ test('permitted input is sent as given, with the published defaults', () => {
   for (const [id, input, defaults] of [
     ['v2GetSports', {}],
     ['v2GetEventByID', { path, query: { affiliate_ids: '0' } }],
+    ...[['v2GetEventByID', path], ['v2GetEventsBySportAndDate', day]].map(([name, where]) => (
+      [name, { path: where, query: { line_scope: 'main', include_live: 'false' } }])),
+    ['v2GetEventsByDate', { path: { date: day.date }, query: { sport_ids: '4', line_scope: 'main', include_live: 'false' } }],
+    ['v2GetFuturesForSport', { path: { sportID: 4 }, query: { line_scope: 'main' } }],
+    ['v2GetFuturesEventByID', { path: { sportID: 4, ...path }, query: { line_scope: 'main' } }],
     ['v2GetEventsBySportAndDate',
       { path: day, query: { main_line: 'false', hide_closed: 'false', affiliate_ids: '19,23', offset: -840 } }],
     ['v2GetEventsByDate', { path: { date: day.date },
@@ -118,9 +123,10 @@ test('permitted input is sent as given, with the published defaults', () => {
   }
 });
 
-test('V1 line history sends limit and cursor only when asked', () => {
+test('a parameter without a published default is sent only when asked', () => {
   // The gateway's OAuth list must allow a parameter before a connected account may send it.
   assert.deepEqual(buildProductRequest('v1GetSpreads', { path: { id: '1' } }).query, {});
+  assert.deepEqual(buildProductRequest('v2GetEventByID', { path }).query, { market_ids: '1,2,3', main_line: 'false', hide_closed: 'false' });
 });
 
 test('the input schemas tell an agent the choices, defaults, formats and limits', () => {

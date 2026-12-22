@@ -120,7 +120,7 @@ test('the six curated tools send their filters, and answer with nothing but the 
       '/sports/4/events/2026-09-06?market_ids=1,2,3&affiliate_ids=19,23&main_line=true&offset=0',
       { events: [{ ...EVENT, score: null }] }, page([{ ...EVENT, score: null, teams: [], market_ids: [] }])],
     ['get_main_lines', { event_id: 'evt-1', affiliate_ids: AFFILIATES },
-      `/events/evt-1?market_ids=1,2,3&affiliate_ids=${AFFILIATES}&main_line=true`,
+      `/events/evt-1?market_ids=1,2,3&affiliate_ids=${AFFILIATES}&main_line=true&include_live=false`,
       { events: [{ event_id: 'evt-2' }, { ...EVENT, markets: marketRows(1) }] },
       { event: { ...EVENT, teams: [], market_ids: [999, 1, 1] }, ...page(lineRows(1)) }],
     ['list_futures', { sport_id: 40, market_ids: [1141], affiliate_ids: AFFILIATES, limit: 3, cursor: 'this', include_settled: true },
@@ -181,7 +181,7 @@ test('an empty answer says what was asked for', async (t) => {
     ...[
       [{}, /filters\. usage shows/],
       [{ event_date: '2099-01-01T00:00:00Z', score: { event_status: 'STATUS_SCHEDULED' } }, /filters\. usage shows/],
-      [{ event_date: '2026-09-06T17:00:00Z', score: { event_status: 'STATUS_FINAL' } }, /start has passed \(event_status: STATUS_FINAL\)\. Pre-match prices close/],
+      [{ event_date: '2026-09-06T17:00:00Z', score: { event_status: 'STATUS_FINAL' } }, /start has passed \(event_status: STATUS_FINAL\)\. .* call v2GetEventByID with line_scope main/],
       [{ event_date: '2026-09-06T17:00:00Z' }, /start has passed \(event_status: unknown\)/],
     ].map(([game, message]) => ['get_main_lines', { event_id: 'evt-1' }, { events: [{ event_id: 'evt-1', ...game }] },
       message, { event_id: 'evt-1', ...filters }]),
