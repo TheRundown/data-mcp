@@ -41,8 +41,12 @@ Every price quote includes source_url, event ID, market and period, participant,
 affiliate ID, line value, and price updated_at. retrieved_at is the MCP fetch
 time, not price freshness. Preserve returned usage and data-delay headers.
 Read-only calls can consume data points; pagination refetches metered snapshots.
+Plans limit requests per second, and the Free plan allows one: make one call per
+second there, not several at once. list_events reads several sports in one call.
 Respect returned plan entitlements, retry_after, and remaining_points. Unknown
-error details stay null. Do not retry automatically. Futures and most WebSocket
+error details stay null. When limit_reason is request_rate, wait retry_after
+seconds, then make the refused calls again, one at a time. Do not retry other
+errors automatically. Futures and most WebSocket
 access require an eligible Ultra plan or higher. The capture tools open real upstream WebSockets through the
 HTTPS MCP interface. Each capture closes its socket after at most five seconds
 of observation, 50 messages or 256 KiB, with separate bounded handshake and
@@ -554,15 +558,25 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
 
   tool('list_events', {
     title: 'List events',
-    description: 'Find event IDs and summaries for one sport and date. Do not use this tool for futures or as a price quote; use the returned exact event ID with get_main_lines. Defaults to open main lines for prematch markets 1/2/3 and affiliates 19/23. Each local page refetches a metered snapshot.',
-    input: z.strictObject({ sport_id: id, date: calendarDate, offset: dateOffset.default(0), ...filters, ...paging }),
+    description: 'Find event IDs and summaries for one date and one sport, or for several sports in one call with sport_ids. Do not use this tool for futures or as a price quote; use the returned exact event ID with get_main_lines. Defaults to open main lines for prematch markets 1/2/3 and affiliates 19/23. Each local page refetches a metered snapshot.',
+    input: z.strictObject({
+      sport_id: id.optional().describe('One canonical sport ID. For several sports send sport_ids.'),
+      sport_ids: z.array(id).min(1).max(50).optional().describe('Canonical sport IDs to read in one call, not one call per sport.'),
+      date: calendarDate, offset: dateOffset.default(0), ...filters, ...paging,
+    }),
     output: outputSchema(z.strictObject(pageOutput(eventOutput))),
   }, async (args, signal) => {
-    const result = await request(`/api/v2/sports/${args.sport_id}/events/${args.date}`, { ...oddsQuery(args), include: 'all_periods', offset: args.offset }, signal);
+    const sports = [...new Set([args.sport_id ?? [], args.sport_ids ?? []].flat())];
+    if (sports.length === 0) throw new ApiError('invalid_input', 'Send sport_id, or sport_ids for several sports.');
+    const result = sports.length === 1
+      ? await request(`/api/v2/sports/${sports[0]}/events/${args.date}`, { ...oddsQuery(args), include: 'all_periods', offset: args.offset }, signal)
+      : await request(`/api/v2/sports/events/${args.date}`, {
+        sport_ids: sports, market_ids: args.market_ids, affiliate_ids: args.affiliate_ids, main_line: true, offset: args.offset,
+      }, signal);
     result.data = pageOf(expected(result.data?.events).map(eventSummary), args);
     return withEmptyExplanation(result, result.data.items.length,
-      `No events returned for sport ${args.sport_id} on ${args.date} with date-boundary offset ${args.offset} minutes${args.offset === 0 ? ' (UTC)' : ''} within the requested market and affiliate filters. This does not establish overall coverage.`,
-      { ...dateScope(args), market_ids: args.market_ids, affiliate_ids: args.affiliate_ids });
+      `No events returned for sport ${sports.join(', ')} on ${args.date} with date-boundary offset ${args.offset} minutes${args.offset === 0 ? ' (UTC)' : ''} within the requested market and affiliate filters. This does not establish overall coverage.`,
+      { ...dateScope(args), sport_ids: args.sport_ids, market_ids: args.market_ids, affiliate_ids: args.affiliate_ids });
   });
 
   tool('get_main_lines', {

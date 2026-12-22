@@ -9,7 +9,7 @@ There are 87 read-only tools: six shortcuts for common questions, 78 public REST
 | `list_sports` | `GET /api/v2/sports` |
 | `list_affiliates` | `GET /api/v2/affiliates` |
 | `list_markets` | `GET /api/v2/markets`, or `GET /api/v2/sports/{sport_id}/markets/{date}` for one sport and date |
-| `list_events` | `GET /api/v2/sports/{sport_id}/events/{date}` |
+| `list_events` | `GET /api/v2/sports/{sport_id}/events/{date}`, or `GET /api/v2/sports/events/{date}` for several sports |
 | `get_main_lines` | `GET /api/v2/events/{event_id}` |
 | `list_futures` | `GET /api/v2/sports/{sport_id}/futures` |
 

@@ -113,6 +113,12 @@ test('the six curated tools send their filters, and answer with nothing but the 
         { ...EVENT, score: null, teams: [], market_ids: [] },
         { ...EVENT, teams: [], market_ids: [] },
       ])],
+    ['list_events', { sport_id: 3, sport_ids: [4, 3], date: '2026-09-06', offset: 60 },
+      '/sports/events/2026-09-06?sport_ids=3,4&market_ids=1,2,3&affiliate_ids=19,23&main_line=true&offset=60',
+      { events: [{ ...EVENT, score: null }] }, page([{ ...EVENT, score: null, teams: [], market_ids: [] }])],
+    ['list_events', { sport_ids: [4], date: '2026-09-06' },
+      '/sports/4/events/2026-09-06?market_ids=1,2,3&affiliate_ids=19,23&main_line=true&hide_closed=true&include=all_periods&offset=0',
+      { events: [{ ...EVENT, score: null }] }, page([{ ...EVENT, score: null, teams: [], market_ids: [] }])],
     ['get_main_lines', { event_id: 'evt-1', affiliate_ids: AFFILIATES },
       `/events/evt-1?market_ids=1,2,3&affiliate_ids=${AFFILIATES}&main_line=true&hide_closed=true`,
       { events: [{ event_id: 'evt-2' }, { ...EVENT, markets: marketRows(1) }] },
@@ -167,6 +173,8 @@ test('an empty answer says what was asked for', async (t) => {
     ['list_markets', { ...day, offset: 300 }, { 3: [] }, /sport 3 on 2026-09-09 .* 300 minutes\./, eastern],
     ['list_events', day, { events: [] }, /sport 3 on 2026-09-09 .* 0 minutes \(UTC\)/, { ...utc, ...filters }],
     ['list_events', { ...day, offset: 300 }, { events: [] }, /sport 3 on 2026-09-09 .* 300 minutes within/, { ...eastern, ...filters }],
+    ['list_events', { sport_ids: [3, 4], date: day.date }, { events: [] }, /sport 3, 4 on 2026-09-09 /,
+      { sport_ids: [3, 4], date: day.date, date_boundary_offset_minutes: 0, timezone: 'UTC', ...filters }],
     ['list_events', { ...day, page: 2 }, { events: [EVENT] }, /^Page 2 is beyond the 1 returned results/, { ...utc, ...filters },
       'page_out_of_range'],
     ['get_main_lines', { event_id: 'evt-1' }, { events: [EVENT] }, /No open main-line prices/, { event_id: 'evt-1', ...filters }],
@@ -197,6 +205,7 @@ test('an answer that is too large or has the wrong shape is an error', async (t)
       { 40: [[]] }, { 40: [{ id: '1141' }] }],
     ['list_markets', { date: day.date }, 'invalid_input', {}],
     ['list_markets', { ...day, live: true }, 'invalid_input', {}],
+    ['list_events', { date: day.date }, 'invalid_input', {}],
     ['list_events', day, 'invalid_response', { events: {} }],
     ['get_main_lines', { event_id: 'evt-1' }, 'event_not_found', { events: [{ event_id: 'evt-2' }] }],
     ['list_futures', { sport_id: 40 }, 'invalid_response', ...[{}, [null], [[]], [{ sport_id: 41 }]].map((events) => ({ events }))],
@@ -219,7 +228,7 @@ test('wrong input is refused before a request', async (t) => {
   for (const [name, ...inputs] of [
     ['list_events', { ...day, date: '2026-02-30' }, { ...day, date: '2026-9-06' }, { ...day, extra: true }, { ...day, sport_id: 0 },
       { ...day, market_ids: count(13) }, { ...day, market_ids: [] }, { ...day, affiliate_ids: count(11) }, { ...day, affiliate_ids: [27] },
-      { ...day, page: 0 }, { ...day, limit: 201 }],
+      { ...day, page: 0 }, { ...day, limit: 201 }, { ...day, sport_ids: [] }, { ...day, sport_ids: [0] }, { ...day, sport_ids: count(51) }],
     ['get_main_lines', { event_id: '../secret' }, { event_id: 'a'.repeat(81) }],
     ['list_futures', { sport_id: 40, affiliate_ids: [27] }, { sport_id: 40, cursor: 'a\nb' }, { sport_id: 40, cursor: '' }],
   ]) {
@@ -354,6 +363,11 @@ test('without a key the server shows its tools and its brief, and refuses every 
     assert.ok(title && description.length > 40, name);
     assert.deepEqual([annotations.readOnlyHint, annotations.destructiveHint], [true, false]);
   }
+  // A text may only send an app to a tool that it can call.
+  const texts = [AGENT_BRIEF, ...tools.map(({ description }) => description)].join('\n');
+  const mentioned = new Set(texts.match(/\b(?:v[12][A-Z]|list_|get_|capture_)\w+/g));
+  assert.ok(mentioned.has('v2GetEventsByDate'));
+  assert.deepEqual([...mentioned].filter((name) => !TOOL_NAMES.includes(name)), []);
   const [{ uri }] = (await client.listResources()).resources;
   const { contents } = await client.readResource({ uri });
   assert.deepEqual(contents, [{ uri: 'therundown://brief', mimeType: 'text/markdown', text: AGENT_BRIEF }]);
