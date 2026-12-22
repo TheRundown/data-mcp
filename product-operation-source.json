@@ -762,7 +762,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         }
       ],
       "request_body": null,
@@ -786,7 +786,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         },
         {
           "name": "date",
@@ -936,7 +936,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         },
         {
           "name": "offset",
@@ -982,7 +982,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         }
       ],
       "request_body": null,
@@ -1006,7 +1006,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         }
       ],
       "request_body": null,
@@ -1030,7 +1030,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         },
         {
           "name": "from",
@@ -1124,7 +1124,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         },
         {
           "name": "eventID",
@@ -1173,7 +1173,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         },
         {
           "name": "date",
@@ -1251,19 +1251,6 @@
             "default": "false"
           },
           "description": "Exclude currently closed lines when `true`. Omit or set `false` to retrieve completed historical snapshots; an event can remain when no prices match."
-        },
-        {
-          "name": "include",
-          "in": "query",
-          "required": false,
-          "schema": {
-            "type": "string",
-            "enum": [
-              "all_periods"
-            ]
-          },
-          "description": "Source-supported period inclusion flag; normal plan/live-period entitlement enforcement still applies. Existing Data MCP uses all_periods.",
-          "source": "pkg/lines/line_dal.go:1264; pkg/events/v2.go:249"
         }
       ],
       "request_body": null,
@@ -1287,7 +1274,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         },
         {
           "name": "date",
@@ -1365,19 +1352,6 @@
             "default": "false"
           },
           "description": "Exclude currently closed lines when `true`. Omit or set `false` to retrieve completed historical snapshots; an event can remain when no prices match."
-        },
-        {
-          "name": "include",
-          "in": "query",
-          "required": false,
-          "schema": {
-            "type": "string",
-            "enum": [
-              "all_periods"
-            ]
-          },
-          "description": "Source-supported period inclusion flag; normal plan/live-period entitlement enforcement still applies. Existing Data MCP uses all_periods.",
-          "source": "pkg/lines/line_dal.go:1264; pkg/events/v2.go:249"
         }
       ],
       "request_body": null,
@@ -1401,7 +1375,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         },
         {
           "name": "date",
@@ -1943,19 +1917,6 @@
             "default": "false"
           },
           "description": "Exclude currently closed lines when `true`. Omit or set `false` to retrieve completed historical snapshots; an event can remain when no prices match."
-        },
-        {
-          "name": "include",
-          "in": "query",
-          "required": false,
-          "schema": {
-            "type": "string",
-            "enum": [
-              "all_periods"
-            ]
-          },
-          "description": "Source-supported period inclusion flag; normal plan/live-period entitlement enforcement still applies. Existing Data MCP uses all_periods.",
-          "source": "pkg/lines/line_dal.go:1264; pkg/events/v2.go:249"
         }
       ],
       "request_body": null,
@@ -2025,19 +1986,6 @@
             "default": "false"
           },
           "description": "Exclude currently closed lines when `true`. Omit or set `false` to retrieve completed historical snapshots; an event can remain when no prices match."
-        },
-        {
-          "name": "include",
-          "in": "query",
-          "required": false,
-          "schema": {
-            "type": "string",
-            "enum": [
-              "all_periods"
-            ]
-          },
-          "description": "Source-supported period inclusion flag; normal plan/live-period entitlement enforcement still applies. Existing Data MCP uses all_periods.",
-          "source": "pkg/lines/line_dal.go:1264; pkg/events/v2.go:249"
         }
       ],
       "request_body": null,
@@ -2105,19 +2053,6 @@
             "default": "false"
           },
           "description": "Exclude currently closed lines when `true`. Omit or set `false` to retrieve completed historical snapshots; an event can remain when no prices match."
-        },
-        {
-          "name": "include",
-          "in": "query",
-          "required": false,
-          "schema": {
-            "type": "string",
-            "enum": [
-              "all_periods"
-            ]
-          },
-          "description": "Source-supported period inclusion flag; normal plan/live-period entitlement enforcement still applies. Existing Data MCP uses all_periods.",
-          "source": "pkg/lines/line_dal.go:1264; pkg/events/v2.go:249"
         }
       ],
       "request_body": null,
@@ -3674,7 +3609,7 @@
           "description": "Include contributing and excluded sportsbook diagnostics.",
           "schema": {
             "type": "boolean",
-            "default": true
+            "default": false
           }
         },
         {
@@ -4266,18 +4201,6 @@
             "minimum": 3,
             "maximum": 20,
             "default": 3
-          }
-        },
-        {
-          "name": "sample_limit",
-          "in": "query",
-          "required": false,
-          "description": "Raw candidate read cap (1..20000).",
-          "schema": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 20000,
-            "default": 10000
           }
         },
         {
@@ -4940,7 +4863,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         }
       ],
       "request_body": null,
@@ -4964,7 +4887,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         }
       ],
       "request_body": null,
@@ -4988,7 +4911,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         }
       ],
       "request_body": null,
@@ -5012,7 +4935,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         },
         {
           "name": "offset",
@@ -5058,15 +4981,18 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         },
         {
           "name": "limit",
           "in": "query",
           "schema": {
             "type": "integer",
+            "minimum": 1,
+            "maximum": 500,
             "default": 50
-          }
+          },
+          "description": "Events on one page, from 1 to 500. A season can have more: while a page is full, get the next one with `last_event_uuid`."
         },
         {
           "name": "season_year",
@@ -5088,7 +5014,8 @@
           "schema": {
             "type": "string",
             "format": "date"
-          }
+          },
+          "description": "Where the first page starts: events from this date on, or up to it with `sort=desc`. Without it the API uses the current time, which leaves out the games already played. Later pages ignore it, so they can have earlier games."
         },
         {
           "name": "team_id",
@@ -5103,7 +5030,7 @@
           "schema": {
             "type": "string"
           },
-          "description": "Cursor for pagination \u2014 pass the last event UUID from previous page"
+          "description": "Gets the next page: the `event_uuid` of the last event on the page before. Keep the same filters and `sort`."
         },
         {
           "name": "sort",
@@ -5115,7 +5042,8 @@
               "asc",
               "desc"
             ]
-          }
+          },
+          "description": "Order of the `event_uuid`, not of the start time: the first event is not always the next game."
         },
         {
           "name": "conference_id",
@@ -5130,14 +5058,6 @@
           "schema": {
             "type": "integer"
           }
-        },
-        {
-          "name": "include_teams",
-          "in": "query",
-          "schema": {
-            "type": "string"
-          },
-          "description": "Include team details when present"
         }
       ],
       "request_body": null,
@@ -5161,7 +5081,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         },
         {
           "name": "date",
@@ -5251,7 +5171,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         },
         {
           "name": "date",
@@ -5340,7 +5260,7 @@
           "schema": {
             "type": "integer"
           },
-          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 9=CFL, 10=MLS, 11=EPL, 16=UEFA Champions League, 33=UEFA Europa League, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1\n"
+          "description": "Sport ID. Common values: 1=NCAAF, 2=NFL, 3=MLB, 4=NBA, 5=NCAAB, 6=NHL, 7=UFC, 8=WNBA, 10=MLS, 11=EPL, 16=UEFA Champions League, 17=UEFA Europa League (listed as UEFAEURO; 33 returns no events), 34=Liga MX, 38=ATP Tennis, 39=WTA Tennis, 40=PGA Tour Golf, 41=Formula 1, 44=Copa del Rey, 45=Coupe de France (schedule only)"
         },
         {
           "name": "date",

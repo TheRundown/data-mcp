@@ -550,7 +550,7 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
       { sport_id: args.sport_id, live: args.live });
   });
 
-  const oddsQuery = ({ market_ids, affiliate_ids }) => ({ market_ids, affiliate_ids, main_line: true, hide_closed: true, include: 'all_periods' });
+  const oddsQuery = ({ market_ids, affiliate_ids }) => ({ market_ids, affiliate_ids, main_line: true, hide_closed: true });
 
   tool('list_events', {
     title: 'List events',
@@ -558,7 +558,7 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
     input: z.strictObject({ sport_id: id, date: calendarDate, offset: dateOffset.default(0), ...filters, ...paging }),
     output: outputSchema(z.strictObject(pageOutput(eventOutput))),
   }, async (args, signal) => {
-    const result = await request(`/api/v2/sports/${args.sport_id}/events/${args.date}`, { ...oddsQuery(args), offset: args.offset }, signal);
+    const result = await request(`/api/v2/sports/${args.sport_id}/events/${args.date}`, { ...oddsQuery(args), include: 'all_periods', offset: args.offset }, signal);
     result.data = pageOf(expected(result.data?.events).map(eventSummary), args);
     return withEmptyExplanation(result, result.data.items.length,
       `No events returned for sport ${args.sport_id} on ${args.date} with date-boundary offset ${args.offset} minutes${args.offset === 0 ? ' (UTC)' : ''} within the requested market and affiliate filters. This does not establish overall coverage.`,

@@ -53,7 +53,7 @@ test('input outside the reviewed schema is refused', () => {
     ['v2GetSports', ...['url', 'method', 'headers', 'key', 'origin', 'body', 'query'].map((name) => ({ [name]: 'caller' }))],
     ['v2GetEventByID', {}, { path: { ...path, extra: 1 } },
       ...['../sports', '%2fadmin', 'event?key=hidden', 'event#part', 'event\n', 'é', '', 'a'.repeat(81)].map((eventID) => ({ path: { eventID } })),
-      ...['key', 'api_key', 'affiliate_id', 'hideClosed', 'limit'].map((name) => event({ [name]: 1 })),
+      ...['key', 'api_key', 'affiliate_id', 'hideClosed', 'limit'].map((name) => event({ [name]: 1 })), event({ include: 'all_periods' }),
       ...['27', '19,27', '19,19', '0,19', '00', '019', '19,', '19, 23', '-1', '1,2,3,4,5,6,7,8,9,10,11']
         .map((affiliate_ids) => event({ affiliate_ids })),
       ...['1,1', '0', '1,2,3,4,5,6,7,8,9,10,11,12,13', '2147483648'].map((market_ids) => event({ market_ids }))],
@@ -70,7 +70,9 @@ test('input outside the reviewed schema is refused', () => {
     // Without sports, a date alone would load the day of every sport.
     ['v2GetEventsByDate', { path: { date: day.date }, query: { offset: 300 } }], ['v2GetDatesBySportIDs', { query: { offset: 300 } }],
     ['v2GetHedgeOpportunities', { query: { type: 'propposev' } }],
-    ['v2GetDislocationsBySportAndDate', { path: day, query: { venue_type: 'other' } }, { path: day, query: { sort: 'other' } }],
+    ['v2GetDislocationsBySportAndDate', { path: day, query: { venue_type: 'other' } }, { path: day, query: { sort: 'other' } },
+      { path: day, query: { sample_limit: 1000 } }],
+    ['v1GetScheduleBySport', ...[{ limit: 501 }, { include_teams: 'true' }].map((query) => ({ path: { sportID: 4 }, query }))],
     ['v2GetDislocations', { query: { event_id: 'evt-1', min_edge_bps: -1 } }, { query: { event_id: 'evt-1', affiliate_ids: '19,27' } }],
     ['v2GetPlayerStatsByEvent', event({ stats_ids: '1,2,3,4,5,6,7,8,9,10,11,12,13' }), event({ player_ids: '1,2,3,4,5,6,7' })],
     ...['v2GetParlayBook', 'v2GetBestParlayBook'].map((name) => [name, {},
@@ -102,6 +104,8 @@ test('permitted input is sent as given, with the published defaults', () => {
     ['v2GetMarketsDelta', { query: { last_id: 5, ...token } }],
     ...['v2GetDelta', 'v1GetDelta', 'v1GetDeltaV2'].map((name) => [name, { query: { last_id: uuid, ...token } }]),
     ['v2GetConsensusByEvent', { path, query: { devig: 'shin', min_books: 5 } }],
+    ['v2GetConsensusBySportAndDate', { path: day }, { include_books: false }],
+    ['v1GetScheduleBySport', { path: { sportID: 4 }, query: { limit: 500 } }],
     ['v2GetHedgeOpportunities', {}, { type: '2ways', limit: 20 }],
     ['v2GetDislocationsBySportAndDate', { path: day },
       { venue_type: 'exchange', min_edge_bps: 50, min_liquidity_usd: 100, sort: 'edge', devig: 'power' }],
