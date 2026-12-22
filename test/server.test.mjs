@@ -5,6 +5,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import packageJson from '../package.json' with { type: 'json' };
+import catalog from '../product-operations.json' with { type: 'json' };
 import { AGENT_BRIEF, ALL_TOOL_NAMES, FIRST_CONVERSATION, HIDDEN_HEDGE_TOOLS, TOOL_NAMES, createDataServer } from '../server.mjs';
 
 const KEY = 'offline-test-key';
@@ -113,7 +114,7 @@ test('the six curated tools send their filters, and answer with nothing but the 
         { ...EVENT, teams: [], market_ids: [] },
       ])],
     ['get_main_lines', { event_id: 'evt-1', affiliate_ids: AFFILIATES },
-      `/events/evt-1?market_ids=1,2,3&affiliate_ids=${AFFILIATES}&main_line=true&hide_closed=true&include=all_periods`,
+      `/events/evt-1?market_ids=1,2,3&affiliate_ids=${AFFILIATES}&main_line=true&hide_closed=true`,
       { events: [{ event_id: 'evt-2' }, { ...EVENT, markets: marketRows(1) }] },
       { event: { ...EVENT, teams: [], market_ids: [999, 1, 1] }, ...page(lineRows(1)) }],
     ['list_futures', { sport_id: 40, market_ids: [1141], affiliate_ids: AFFILIATES, limit: 3, cursor: 'this', include_settled: true },
@@ -140,6 +141,10 @@ test('the six curated tools send their filters, and answer with nothing but the 
     assert.deepEqual(value, { usage: USAGE, data }, name);
     const sent = calls.at(-1);
     assert.equal(decodeURIComponent(sent.url), `${API}${url}`);
+    // The gateway refuses a connected account's request when its operation in the catalog lacks a parameter.
+    const { pathname, searchParams } = new URL(sent.url);
+    const { parameters } = catalog.operations.find(({ path }) => new RegExp(`^${path.replace(/\{\w+\}/g, '[^/]+')}$`).test(pathname));
+    for (const key of searchParams.keys()) assert.ok(parameters.some((parameter) => parameter.name === key), `${name} sends ${key}`);
     assert.equal(source_url, sent.url);
     assert.ok(Date.parse(retrieved_at) <= Date.now());
     assert.deepEqual([sent.method, sent.redirect, sent.headers], ['GET', 'error', { 'X-TheRundown-Key': KEY, Accept: 'application/json' }]);
