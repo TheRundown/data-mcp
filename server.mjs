@@ -37,10 +37,11 @@ send, by default for the full game. First halves and other periods have market I
 of their own, which list_markets shows. Prematch prices close when a game starts:
 for the last ones call v2GetEventByID with line_scope main and include_live false.
 A plan can leave out periods, props, live
-odds and books without an error: usage then shows x-periods: fullgame (moneyline,
-spread and total of the full game only), x-live-odds-access: false, or the plan's
-books in x-bookmakers. Say that the plan leaves them out, not that no such lines
-exist.
+odds, books and alternate lines without an error: usage then shows x-periods:
+fullgame (moneyline, spread and total of the full game only), x-live-odds-access:
+false, the plan's books in x-bookmakers, or x-line-scope: main (each book's main
+lines only, whatever line_scope you send). Say that the plan leaves them out, not
+that no such lines exist.
 Futures use list_futures and opaque cursors. A page is not a complete listing.
 Empty results describe only the returned scope, not overall coverage.
 
@@ -85,7 +86,7 @@ const USAGE_HEADERS = [
   'x-datapoints-limit', 'x-datapoints-period', 'x-datapoints-reset',
   'x-datapoints-monthly-remaining', 'x-datapoints-monthly-reset',
   'x-data-delay-seconds', 'x-websocket-access', 'x-tier',
-  'x-periods', 'x-live-odds-access', 'x-bookmakers',
+  'x-periods', 'x-live-odds-access', 'x-bookmakers', 'x-line-scope',
 ];
 
 class ApiError extends Error {

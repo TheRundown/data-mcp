@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "d07396387cc92edcd070ca2079a24e6c1f39d917a1e77a438d8954eb1ea75bb5",
+  "source_sha256": "a40571df70128c9efe81a8e10958a4711183972dd97e0b906db062e440505a5d",
   "fixed_origin": "https://therundown.io",
   "policy_notes": [
     "Strict caller path/query/body only; no caller URL, method, header or credentials.",
@@ -7547,7 +7547,7 @@
       "method": "GET",
       "path": "/api/v1/sports/{sportID}/closing/{date}",
       "title": "Get closing lines for a sport and date",
-      "description": "Get closing lines for a sport and date Returns the games of one day with the last pre-match moneyline, spread and total of each sportsbook. Use it for moneylines before February 2026, for spreads and totals before September 8, 2026, and for spreads and totals of Caesars (35) in December 2026. For all other closing lines, use v2GetClosingBySportAndDate with `main_line=true`: it has the price at the scheduled start, in a smaller answer. Some lines here were recorded during the game, most of them from April 2025 to June 2026. If `date_updated` is more than 15 minutes after the start (`event_date`), read the line's history (v1GetSpreads, v1GetTotals, v1GetMoneylines, with `limit=100`) and take the newest row at or before the start. If the page has none and `meta.has_more` is true, go on with `cursor`. Name the sportsbooks in `affiliate_ids`: a whole day can be too large to read. `conference_id` or `division_id` narrows it. `0.0001` means no price. On older days, some sportsbooks have none. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
+      "description": "Get closing lines for a sport and date Returns the games of one day with the last pre-match moneyline, spread and total of each sportsbook. Use it for moneylines before February 2026, for spreads and totals before September 8, 2026, and for spreads and totals of Caesars (35) in December 2026. For all other closing lines, use v2GetClosingBySportAndDate with `main_line=true`: it has the price at the scheduled start, in a smaller answer. Some lines here were recorded during the game, most of them from April 2025 to June 2026. If `date_updated` is more than 15 minutes after the start (`event_date`), read the line's history (v1GetSpreads, v1GetTotals, v1GetMoneylines, with `limit=100`) and take the newest row before the start. If the page has none and `meta.has_more` is true, go on with `cursor`. Name the sportsbooks in `affiliate_ids`: a whole day can be too large to read. `conference_id` or `division_id` narrows it. `0.0001` means no price. On older days, some sportsbooks have none. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
