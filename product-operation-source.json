@@ -683,7 +683,7 @@
       "method": "GET",
       "path": "/api/v2/sports/events/{date}",
       "summary": "Get events across sports for a date",
-      "description": "Returns every game of the named sports on one date, with scores, teams and prices. Name the markets and books you need with market_ids and affiliate_ids, and send main_line=true unless you need alternate lines: without them a busy day can be many megabytes. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Spreads and totals are missing this way before September 8, 2026, and moneylines before May 19, 2026; v2GetClosingBySportAndDate has them if your plan's history reaches back that far. To list games without prices, call list_events.",
+      "description": "Returns every game of the named sports on one date, with scores, teams and prices. Name the markets and books you need with market_ids and affiliate_ids, and send main_line=true unless you need alternate lines: without them a busy day can be many megabytes. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Spreads and totals are missing this way before September 8, 2026, and moneylines before May 19, 2026; v1GetClosingBySportAndDate has them if your plan's history reaches back that far. To list games without prices, call list_events.",
       "parameters": [
         {
           "name": "date",
@@ -801,7 +801,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/events/{date}",
       "summary": "Get events with markets for a sport and date",
-      "description": "Returns events with full market/odds data for the specified sport and date. This is the primary endpoint for building odds screens. For several sports on one date, make one v2GetEventsByDate call with market_ids, affiliate_ids and main_line=true, not one call per sport.\n\n`main_line=true` also excludes closed prices while selecting main lines. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Spreads and totals are missing this way before September 8, 2026, and moneylines before May 19, 2026; v2GetClosingBySportAndDate has them if your plan's history reaches back that far.\n\nFor known zero-delay access, this response's positive whole-integer `meta.delta_last_id` can bootstrap `/api/v2/markets/delta` only when this response explicitly reports `X-Data-Delay-Seconds: 0`. If that header is positive, absent, or invalid, use scoped snapshots instead; do not start market-delta polling with `0`.\n",
+      "description": "Returns events with full market/odds data for the specified sport and date. This is the primary endpoint for building odds screens. For several sports on one date, make one v2GetEventsByDate call with market_ids, affiliate_ids and main_line=true, not one call per sport.\n\n`main_line=true` also excludes closed prices while selecting main lines. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Spreads and totals are missing this way before September 8, 2026, and moneylines before May 19, 2026; v1GetClosingBySportAndDate has them if your plan's history reaches back that far.\n\nFor known zero-delay access, this response's positive whole-integer `meta.delta_last_id` can bootstrap `/api/v2/markets/delta` only when this response explicitly reports `X-Data-Delay-Seconds: 0`. If that header is positive, absent, or invalid, use scoped snapshots instead; do not start market-delta polling with `0`.\n",
       "parameters": [
         {
           "name": "sportID",
@@ -879,7 +879,7 @@
             ],
             "default": "false"
           },
-          "description": "Only return main lines (primary odds, not alternates). On opening and closing endpoints, this selects main lines in the snapshot. Use history to follow which line was main at each timestamp."
+          "description": "Set to true for open main lines only. Defaults to false, which adds alternate and closed lines."
         },
         {
           "name": "line_scope",
@@ -1280,7 +1280,7 @@
             ],
             "default": "false"
           },
-          "description": "Only return main lines (primary odds, not alternates). On opening and closing endpoints, this selects main lines in the snapshot. Use history to follow which line was main at each timestamp."
+          "description": "Only return main lines. On this route, these are the lines that are main lines now or were last, not the ones a sportsbook opened with. For the opening spread and total, use v1GetOpenersBySportAndDate."
         },
         {
           "name": "event_status",
@@ -1381,7 +1381,7 @@
             ],
             "default": "false"
           },
-          "description": "Only return main lines (primary odds, not alternates). On opening and closing endpoints, this selects main lines in the snapshot. Use history to follow which line was main at each timestamp."
+          "description": "Only return main lines. On this route, these are the last main lines before the sportsbook closed the market. For games before September 8, 2026, you often get an alternate spread or total instead: use v1GetClosingBySportAndDate for them."
         },
         {
           "name": "event_status",
@@ -1902,7 +1902,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}",
       "summary": "Get a single event with markets",
-      "description": "`main_line=true` also excludes closed prices while selecting main lines.\n\nPre-match prices close when a game starts. For a game that has started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market. `closed_at` is that moment, which can be minutes after the scheduled start. If one side has several prices from a sportsbook, the latest `closed_at` is the last one. Spreads and totals are missing this way before September 8, 2026, and moneylines before May 19, 2026; v2GetEventClosing has them if your plan's history reaches back that far.",
+      "description": "`main_line=true` also excludes closed prices while selecting main lines.\n\nPre-match prices close when a game starts. For a game that has started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market. `closed_at` is that moment, which can be minutes after the scheduled start. If one side has several prices from a sportsbook, the latest `closed_at` is the last one. Spreads and totals are missing this way before September 8, 2026, and moneylines before May 19, 2026; v1GetClosingBySportAndDate has them if your plan's history reaches back that far.",
       "parameters": [
         {
           "name": "eventID",
@@ -1962,7 +1962,7 @@
             ],
             "default": "false"
           },
-          "description": "Only return main lines (primary odds, not alternates). On opening and closing endpoints, this selects main lines in the snapshot. Use history to follow which line was main at each timestamp."
+          "description": "Set to true for open main lines only. Defaults to false, which adds alternate and closed lines."
         },
         {
           "name": "line_scope",
@@ -2055,7 +2055,7 @@
             ],
             "default": "false"
           },
-          "description": "Only return main lines (primary odds, not alternates). On opening and closing endpoints, this selects main lines in the snapshot. Use history to follow which line was main at each timestamp."
+          "description": "Only return main lines. On this route, these are the lines that are main lines now or were last, not the ones a sportsbook opened with. For the opening spread and total, use v1GetOpenersBySportAndDate."
         },
         {
           "name": "hide_closed",
@@ -2122,7 +2122,7 @@
             ],
             "default": "false"
           },
-          "description": "Only return main lines (primary odds, not alternates). On opening and closing endpoints, this selects main lines in the snapshot. Use history to follow which line was main at each timestamp."
+          "description": "Only return main lines. On this route, these are the last main lines before the sportsbook closed the market. For games before September 8, 2026, you often get an alternate spread or total instead: use v1GetClosingBySportAndDate for them."
         },
         {
           "name": "hide_closed",
@@ -2284,7 +2284,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/markets/opening",
       "summary": "Get opening prices for an event's markets",
-      "description": "",
+      "description": "Returns the first price of every line, alternates included, and does not say which one was the main line. For the spread and total that a sportsbook opened with, use v1GetOpenersBySportAndDate.",
       "parameters": [
         {
           "name": "eventID",
@@ -5256,7 +5256,7 @@
       "method": "GET",
       "path": "/api/v1/sports/{sportID}/openers/{date}",
       "summary": "Get opening lines for a sport and date",
-      "description": "",
+      "description": "Returns the games of one day with the moneyline, spread and total that each sportsbook opened with. Name the sportsbooks in `affiliate_ids`, and add `conference_id` for college sports: a whole day can be too large to read. `0.0001` means no price. On older days, some sportsbooks have none.",
       "parameters": [
         {
           "name": "sportID",
@@ -5345,7 +5345,7 @@
       "method": "GET",
       "path": "/api/v1/sports/{sportID}/closing/{date}",
       "summary": "Get closing lines for a sport and date",
-      "description": "",
+      "description": "Returns the games of one day with the last pre-match moneyline, spread and total of each sportsbook. Compare `date_updated` with `event_date`: a price from long after the start is from during the game, not a closing price. Name the sportsbooks in `affiliate_ids`, and add `conference_id` for college sports: a whole day can be too large to read. `0.0001` means no price. On older days, some sportsbooks have none.",
       "parameters": [
         {
           "name": "sportID",

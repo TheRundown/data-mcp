@@ -371,9 +371,9 @@ test('without a key the server shows its tools and its brief, and refuses every 
     assert.deepEqual([annotations.readOnlyHint, annotations.destructiveHint], [true, false]);
   }
   // A text may only send an app to a tool that it can call.
-  const texts = [AGENT_BRIEF, ...tools.map(({ description }) => description)].join('\n');
+  const texts = [AGENT_BRIEF, ...tools.map(({ description, inputSchema }) => description + JSON.stringify(inputSchema))].join('\n');
   const mentioned = new Set(texts.match(/\b(?:v[12][A-Z]|list_|get_|capture_)\w+/g));
-  assert.ok(mentioned.has('v2GetEventsByDate'));
+  assert.ok(mentioned.has('v2GetEventsByDate') && mentioned.has('v1GetOpenersBySportAndDate'));
   assert.deepEqual([...mentioned].filter((name) => !TOOL_NAMES.includes(name)), []);
   const [{ uri }] = (await client.listResources()).resources;
   const { contents } = await client.readResource({ uri });
