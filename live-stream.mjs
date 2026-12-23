@@ -9,9 +9,7 @@ const PATHS = Object.freeze({ v1: '/api/v1/ws', v2_markets: '/api/v2/ws/markets'
 const ids = (max) => z.array(z.number().int().positive().max(Number.MAX_SAFE_INTEGER)).min(1).max(max);
 const eventId = z.string().regex(/^[A-Za-z0-9-]{1,80}$/);
 const eventIds = z.array(eventId).min(1).max(5);
-const affiliates = ids(10).refine((values) => !values.includes(27), 'Affiliate 27 is unavailable.');
 const v1Ids = (max) => z.array(z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER)).min(1).max(max);
-const v1Affiliates = v1Ids(10).refine((values) => !values.includes(27), 'Affiliate 27 is unavailable.');
 export const isCalendarDate = (value) => {
   const time = Date.parse(`${value}T00:00:00Z`);
   return Number.isFinite(time) && new Date(time).toISOString().slice(0, 10) === value;
@@ -22,11 +20,11 @@ export const dateOffset = z.number().int().min(-840).max(840)
   .describe('Minutes behind UTC at which the day starts: 300 is midnight US Eastern standard time. For US games send 300 with the US Eastern date. With 0 the day starts at midnight UTC, and US evening games are on the next date.');
 const observe = { duration_ms: z.number().int().min(1).max(5000).default(5000), max_frames: z.number().int().min(1).max(50).default(50) };
 const common = { sport_ids: ids(3).optional(), event_ids: eventIds.optional() };
-const price = { market_ids: ids(12).optional(), affiliate_ids: affiliates.optional(), main_line: z.boolean().optional() };
+const price = { market_ids: ids(12).optional(), affiliate_ids: ids(10).optional(), main_line: z.boolean().optional() };
 const hedgeSource = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/)
   .refine((value) => value.toLowerCase() !== 'propposev', 'This source is unavailable.');
-const hedge = { event_ids: eventIds.optional(), affiliate_ids: affiliates.optional(), sources: z.array(hedgeSource).min(1).max(5).optional(), min_percent: z.number().min(0).max(100).optional(), include_live: z.boolean().optional(), include_links: z.boolean().optional() };
-const v1Filters = z.strictObject({ ...common, sport_ids: v1Ids(3).optional(), affiliate_ids: v1Affiliates.optional(), date: date.optional() });
+const hedge = { event_ids: eventIds.optional(), affiliate_ids: ids(10).optional(), sources: z.array(hedgeSource).min(1).max(5).optional(), min_percent: z.number().min(0).max(100).optional(), include_live: z.boolean().optional(), include_links: z.boolean().optional() };
+const v1Filters = z.strictObject({ ...common, sport_ids: v1Ids(3).optional(), affiliate_ids: v1Ids(10).optional(), date: date.optional() });
 const marketFilters = z.strictObject({ ...common, ...price });
 const hedgeFilters = z.strictObject(hedge);
 const resume = z.strictObject({ plays: z.record(eventId, z.number().int().positive().max(4294967295)).refine((value) => Object.keys(value).length >= 1 && Object.keys(value).length <= 5) });
@@ -125,28 +123,6 @@ export class LiveStreamError extends Error {
   }
 }
 
-// An event lists its ID at every sportsbook. Only the entry of 27 is removed there, so that the event is not lost with it.
-const parseFrame = (text) => JSON.parse(text, (name, value) => {
-  if (name === 'affiliate_source_ids' && value && typeof value === 'object') delete value[27];
-  return value;
-});
-
-// Any other 27 drops the whole frame.
-function containsBlockedAffiliate(value, parent = '') {
-  if (!value || typeof value !== 'object') return false;
-  if (Array.isArray(value)) return value.some((child) => containsBlockedAffiliate(child, parent));
-  return Object.entries(value).some(([key, child]) => {
-    const normalized = key.toLowerCase().replace(/[^a-z0-9]/g, '');
-    return (['affiliateid', 'sportsbookid'].includes(normalized) && Number(child) === 27)
-      || (normalized === 'id' && (['affiliate', 'affiliates', 'sportsbooks'].includes(parent)
-        || parent.startsWith('bestaffiliate')) && Number(child) === 27)
-      || (normalized === 'affiliateids' && Array.isArray(child) && child.some((id) => Number(id) === 27))
-      || (['prices', 'lines', 'lineperiods', 'affiliates', 'sportsbooks', 'affiliatesourceids',
-        'affiliatedeeplinks', 'affiliatedeeplinktypes'].includes(parent) && Number(key) === 27)
-      || containsBlockedAffiliate(child, normalized);
-  });
-}
-
 function boundedStructure(value) {
   const queue = [[value, 0]];
   let nodes = 0;
@@ -199,7 +175,7 @@ export async function captureWebSocket({ endpoint, apiKey, args, signal, expires
   }
   const gaps = new Set();
   const subSequences = new Map();
-  let receivedBytes = 0, receivedFrames = 0, filteredFrames = 0, socket, stopReason, failure, controlsSent = false;
+  let receivedBytes = 0, receivedFrames = 0, socket, stopReason, failure, controlsSent = false;
   let captureTimer, handshakeTimer, expiryTimer, closingTimer;
   const commandsSent = [];
   await new Promise((resolve, reject) => {
@@ -278,28 +254,25 @@ export async function captureWebSocket({ endpoint, apiKey, args, signal, expires
       const invalid = () => stop('invalid_frame', new LiveStreamError('invalid_response', 503));
       if (isBinary) { invalid(); return; }
       let frame;
-      try { frame = parseFrame(bytes.toString('utf8')); } catch { invalid(); return; }
+      try { frame = JSON.parse(bytes.toString('utf8')); } catch { invalid(); return; }
       if (!frame || typeof frame !== 'object' || Array.isArray(frame) || !boundedStructure(frame)) { invalid(); return; }
-      if (containsBlockedAffiliate(frame)) { filteredFrames += 1; gaps.add('blocked_affiliate_filtered'); }
-      else {
-        try { frame = redact(publicProductData(frame), apiKey); } catch { invalid(); return; }
-        frames.push(frame);
-        if (frame.type === 'subscribed') acked.add(frame.id);
-        if (frame.type === 'snapshot_complete' && answered('snapshot', frame.id)) snapshotComplete.add(frame.id);
-        if (frame.type === 'resync_ack' && answered('resync', frame.id)) resyncAck.add(frame.id);
-        if (frame.type === 'unsubscribed') answered('unsubscribe', frame.id);
-        if (frame.type === 'resume_complete' && frame.cursors && typeof frame.cursors === 'object' && !Array.isArray(frame.cursors)) {
-          answered('resume', frame.id);
-          resumeComplete[frame.id] = frame.cursors;
-        }
-        if (frame.type === 'delta' && Number.isInteger(frame.sub_sequence)) {
-          const previous = subSequences.get(frame.id);
-          if ((previous !== undefined && frame.sub_sequence !== previous + 1) || (previous === undefined && frame.sub_sequence !== 1)) gaps.add(`sub_sequence_gap:${frame.id}`);
-          subSequences.set(frame.id, frame.sub_sequence);
-        }
-        if (['error', 'snapshot_error'].includes(frame.type)) gaps.add(`upstream_${frame.type}`);
-        sendActions();
+      try { frame = redact(publicProductData(frame), apiKey); } catch { invalid(); return; }
+      frames.push(frame);
+      if (frame.type === 'subscribed') acked.add(frame.id);
+      if (frame.type === 'snapshot_complete' && answered('snapshot', frame.id)) snapshotComplete.add(frame.id);
+      if (frame.type === 'resync_ack' && answered('resync', frame.id)) resyncAck.add(frame.id);
+      if (frame.type === 'unsubscribed') answered('unsubscribe', frame.id);
+      if (frame.type === 'resume_complete' && frame.cursors && typeof frame.cursors === 'object' && !Array.isArray(frame.cursors)) {
+        answered('resume', frame.id);
+        resumeComplete[frame.id] = frame.cursors;
       }
+      if (frame.type === 'delta' && Number.isInteger(frame.sub_sequence)) {
+        const previous = subSequences.get(frame.id);
+        if ((previous !== undefined && frame.sub_sequence !== previous + 1) || (previous === undefined && frame.sub_sequence !== 1)) gaps.add(`sub_sequence_gap:${frame.id}`);
+        subSequences.set(frame.id, frame.sub_sequence);
+      }
+      if (['error', 'snapshot_error'].includes(frame.type)) gaps.add(`upstream_${frame.type}`);
+      sendActions();
       if (receivedFrames >= args.max_frames) { gaps.add('frame_limit'); stop('frame_limit'); }
     });
     handshakeTimer = setTimeout(() => stop('handshake_timeout', new LiveStreamError('upstream_unavailable', 503)), HANDSHAKE_MS);
@@ -310,5 +283,5 @@ export async function captureWebSocket({ endpoint, apiKey, args, signal, expires
   for (const sub of args.subscriptions ?? []) if (!acked.has(sub.id)) gaps.add(`subscription_not_acknowledged:${sub.id}`);
   for (const kind of Object.keys(waiting)) for (const id of unanswered(kind)) gaps.add(`${kind}_incomplete:${id}`);
   if (args.actions?.length && !controlsSent) gaps.add('controls_not_sent');
-  return { source_url: url.href, started_at: new Date(started).toISOString(), finished_at: new Date().toISOString(), duration_ms: Date.now() - started, stop_reason: stopReason, received_frames: receivedFrames, received_bytes: receivedBytes, filtered_frames: filteredFrames, commands_sent: commandsSent, frames, snapshot_complete: [...snapshotComplete], resync_ack: [...resyncAck], resume_complete: { ...resumeComplete }, incomplete: gaps.size > 0, gaps: [...gaps], persistent_stream: false };
+  return { source_url: url.href, started_at: new Date(started).toISOString(), finished_at: new Date().toISOString(), duration_ms: Date.now() - started, stop_reason: stopReason, received_frames: receivedFrames, received_bytes: receivedBytes, commands_sent: commandsSent, frames, snapshot_complete: [...snapshotComplete], resync_ack: [...resyncAck], resume_complete: { ...resumeComplete }, incomplete: gaps.size > 0, gaps: [...gaps], persistent_stream: false };
 }

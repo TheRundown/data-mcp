@@ -54,7 +54,7 @@ test('input outside the reviewed schema is refused', () => {
     ['v2GetEventByID', {}, { path: { ...path, extra: 1 } },
       ...['../sports', '%2fadmin', 'event?key=hidden', 'event#part', 'event\n', 'é', '', 'a'.repeat(81)].map((eventID) => ({ path: { eventID } })),
       ...['key', 'api_key', 'affiliate_id', 'hideClosed', 'limit'].map((name) => event({ [name]: 1 })), ...[{ include: 'all_periods' }, { line_scope: 'closed' }, { include_live: '0' }].map(event),
-      ...['27', '19,27', '19,19', '0,19', '00', '019', '19,', '19, 23', '-1', '1,2,3,4,5,6,7,8,9,10,11']
+      ...['19,19', '0,19', '00', '019', '19,', '19, 23', '-1', '1,2,3,4,5,6,7,8,9,10,11']
         .map((affiliate_ids) => event({ affiliate_ids })),
       ...['1,1', '0', '1,2,3,4,5,6,7,8,9,10,11,12,13', '2147483648'].map((market_ids) => event({ market_ids }))],
     ['v2GetTeamsBySport', ...[0, -1, 1.5, '4', 2 ** 53].map((sportID) => ({ path: { sportID } }))],
@@ -63,7 +63,6 @@ test('input outside the reviewed schema is refused', () => {
     ['v2GetMarketLinePriceHistory', ...['2026-10-03T24:00:00Z', '2026-10-03T12:60:00Z', '2026-10-03T12:00:60Z', '2026-02-30T00:00:00Z',
       '2026-10-03T12:00:00'].map((from) => ({ query: { market_line_price_ids: '1', from } }))],
     ['v2GetFuturesForSport', { path: { sportID: 4 }, query: { affiliate_ids: '0' } }],
-    ['v2GetOutliers', { query: { sport_id: 4, date: '2026-10-03', affiliate_id: 27 } }],
     ['v2GetMarketsDelta', ...['', 'a\nb'].map((affiliate_visibility_token) => ({ query: { last_id: 5, affiliate_visibility_token } })),
       ...[0, -1, 5001, Infinity, NaN].map((limit) => ({ query: { last_id: 1, limit } }))],
     ['v2GetEventsBySportAndDate', ...[{ offset: 841 }, { offset: -841 }, { include: 'all_periods' }].map((query) => ({ path: day, query }))],
@@ -73,13 +72,13 @@ test('input outside the reviewed schema is refused', () => {
     ['v2GetDislocationsBySportAndDate', { path: day, query: { venue_type: 'other' } }, { path: day, query: { sort: 'other' } },
       { path: day, query: { sample_limit: 1000 } }],
     ['v1GetScheduleBySport', ...[{ limit: 501 }, { include_teams: 'true' }].map((query) => ({ path: { sportID: 4 }, query }))],
-    ['v2GetDislocations', { query: { event_id: 'evt-1', min_edge_bps: -1 } }, { query: { event_id: 'evt-1', affiliate_ids: '19,27' } }],
+    ['v2GetDislocations', { query: { event_id: 'evt-1', min_edge_bps: -1 } }],
     ['v2GetPlayerStatsByEvent', event({ stats_ids: '1,2,3,4,5,6,7,8,9,10,11,12,13' }), event({ player_ids: '1,2,3,4,5,6,7' })],
     ...['v2GetParlayBook', 'v2GetBestParlayBook'].map((name) => [name, {},
       price({ legs: [leg] }), price({ legs: Array(26).fill(leg) }), price({ headers: {} }), firstLeg({ key: 'hidden' }),
       ...['period_id', 'participant_id', 'participant_type', 'market_participant_id'].map((field) => firstLeg({ [field]: -1 })),
       ...['NaN', 'Infinity', '1e10', '', '1;drop', '1.2.3'].map((line) => firstLeg({ line })),
-      ...[[27], [19, 19], [0]].map((affiliate_ids) => price({ affiliate_ids }))]),
+      ...[[19, 19], [0]].map((affiliate_ids) => price({ affiliate_ids }))]),
   ]) {
     for (const input of inputs) assert.throws(() => buildProductRequest(id, input), { name: 'ZodError' }, `${id} ${JSON.stringify(input)}`);
   }
@@ -97,11 +96,12 @@ test('permitted input is sent as given, with the published defaults', () => {
     ['v2GetFuturesForSport', { path: { sportID: 4 }, query: { line_scope: 'main' } }],
     ['v2GetFuturesEventByID', { path: { sportID: 4, ...path }, query: { line_scope: 'main' } }],
     ['v2GetEventsBySportAndDate',
-      { path: day, query: { main_line: 'false', hide_closed: 'false', affiliate_ids: '19,23', offset: -840 } }],
+      { path: day, query: { main_line: 'false', hide_closed: 'false', affiliate_ids: '19,27', offset: -840 } }],
     ['v2GetEventsByDate', { path: { date: day.date },
       query: { sport_ids: '2,4', offset: 300, market_ids: '1,2', affiliate_ids: '19,23', main_line: 'true' } }],
     ['v2GetDatesBySportIDs', { query: { sport_ids: '2,4', offset: 300 } }],
     ['v2GetSteamers', { query: { sport_id: 4, date: '2024-02-29' } }],
+    ['v2GetOutliers', { query: { sport_id: 4, date: '2026-10-03', affiliate_id: 27 } }],
     ['v2GetPlayerStatsByEvent', { path, query: { player_ids: '1,2,3,4,5,6', stats_ids: '1,2,3,4,5,6,7,8,9,10,11,12' } }],
     ['v2GetMarketLinePriceHistory', { query: { market_line_price_ids: '1', from: '2026-10-03T12:00:00-05:00' } }],
     ['v2GetMarketHistoryByEvent', { path, query: { cursor: 'next_page-1=' } }],
@@ -115,7 +115,7 @@ test('permitted input is sent as given, with the published defaults', () => {
     ['v2GetDislocationsBySportAndDate', { path: day },
       { venue_type: 'exchange', min_edge_bps: 50, min_liquidity_usd: 100, sort: 'edge', devig: 'power' }],
     ...['0', '+1.5', '.5'].map((line) => (
-      ['v2GetParlayBook', { body: { legs: [{ ...leg, line }, leg], affiliate_ids: [19, 23], limit: 100 } }])),
+      ['v2GetParlayBook', { body: { legs: [{ ...leg, line }, leg], affiliate_ids: [19, 27], limit: 100 } }])),
   ]) {
     const { query, body } = buildProductRequest(id, input);
     assert.deepEqual({ ...query, ...input.query, ...defaults }, query, id);
@@ -134,7 +134,7 @@ test('the input schemas tell an agent the choices, defaults, formats and limits'
   assert.deepEqual([type.allOf[0].enum, type.default], [['2ways', 'mainlines', 'props', '3ways', 'middles', 'posev', 'openev'], '2ways']);
   const events = inputSchema('v2GetEventsBySportAndDate');
   assert.equal(events.path.properties.date.format, 'date');
-  assert.match(events.query.properties.affiliate_ids.description, /maximum 10.* Affiliate 27 is excluded/);
+  assert.match(events.query.properties.affiliate_ids.description, /maximum 10/);
   for (const { id, path: route } of catalog.operations) {
     const offset = inputSchema(id).query?.properties.offset;
     // The hedge operations page with `offset`. Everywhere else it moves the start of the day.

@@ -2,9 +2,6 @@
   "schema_version": 1,
   "source_sha256": "d07396387cc92edcd070ca2079a24e6c1f39d917a1e77a438d8954eb1ea75bb5",
   "fixed_origin": "https://therundown.io",
-  "affiliate_exclusions": [
-    27
-  ],
   "policy_notes": [
     "Strict caller path/query/body only; no caller URL, method, header or credentials.",
     "Declared public limits retained; missing scalar/string/list limits receive explicit bounded MCP policies.",
@@ -19,7 +16,7 @@
       "method": "GET",
       "path": "/api/v2/delta",
       "title": "Get event changes since a delta ID",
-      "description": "Get event changes since a delta ID Returns the changes since `last_id`, one entry per change. Each entry is an object with `meta` and `data`. `meta.type` names what changed: a line (`moneyline`, `spread` or `total`, with live and period variants such as `moneyline_live` or `spread_first_half`), a `score`, or an `event` (start time or teams changed). `data` is structured JSON and holds that one change for one event: the current values, a `_delta` field for each value with its change since the previous update, and the identifiers to apply it (`event_id`, plus `line_id` for lines). The field names are V1-style, not V2 market objects. Apply each entry to the event you already hold, and fetch the full event when an entry names an event you do not hold. Send `affiliate_visibility_token` on every poll. After a `409`, take a new cursor and reload the events you hold.\n\nThe response is wrapped in a `meta` object containing the `delta_last_id` cursor for subsequent polling. While `meta.has_more` is `true`, more changes are waiting: send the next request right away.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get event changes since a delta ID Returns the changes since `last_id`, one entry per change. Each entry is an object with `meta` and `data`. `meta.type` names what changed: a line (`moneyline`, `spread` or `total`, with live and period variants such as `moneyline_live` or `spread_first_half`), a `score`, or an `event` (start time or teams changed). `data` is structured JSON and holds that one change for one event: the current values, a `_delta` field for each value with its change since the previous update, and the identifiers to apply it (`event_id`, plus `line_id` for lines). The field names are V1-style, not V2 market objects. Apply each entry to the event you already hold, and fetch the full event when an entry names an event you do not hold. Send `affiliate_visibility_token` on every poll. After a `409`, take a new cursor and reload the events you hold.\n\nThe response is wrapped in a `meta` object containing the `delta_last_id` cursor for subsequent polling. While `meta.has_more` is `true`, more changes are waiting: send the next request right away.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "last_id",
@@ -67,9 +64,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -100,7 +94,7 @@
       "method": "GET",
       "path": "/api/v2/stats",
       "title": "List all stat definitions",
-      "description": "List all stat definitions Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "List all stat definitions Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
@@ -148,7 +142,7 @@
       "method": "GET",
       "path": "/api/v2/stats/sample",
       "title": "Get a fixed complete-game stats sample",
-      "description": "Get a fixed complete-game stats sample Returns a static, marked sample game box for schema and parsing tests.\nIt requires an API key but consumes zero data points. It is not a\nproduction-data entitlement and must not be polled.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get a fixed complete-game stats sample Returns a static, marked sample game box for schema and parsing tests.\nIt requires an API key but consumes zero data points. It is not a\nproduction-data entitlement and must not be polled.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [],
       "body": null,
       "body_required": false,
@@ -173,7 +167,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/stats",
       "title": "Get team game stats for an event",
-      "description": "Get team game stats for an event Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get team game stats for an event Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -199,8 +193,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated stat IDs (max 12)",
@@ -241,7 +234,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/players/stats",
       "title": "Get player game stats for an event",
-      "description": "Get player game stats for an event Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get player game stats for an event Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -267,8 +260,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated stat IDs (max 12)",
@@ -286,8 +278,7 @@
               "maxItems": 6,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated player IDs (max 6)",
@@ -317,7 +308,7 @@
       "method": "GET",
       "path": "/api/v2/markets",
       "title": "List all market definitions",
-      "description": "List all market definitions Returns all canonical market definitions with IDs, names, period info, and whether the line value represents a participant. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "List all market definitions Returns all canonical market definitions with IDs, names, period info, and whether the line value represents a participant. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [],
       "body": null,
       "body_required": false,
@@ -344,7 +335,7 @@
       "method": "GET",
       "path": "/api/v2/markets/delta",
       "title": "Get market price changes since a given ID",
-      "description": "Get market price changes since a given ID Returns market line price changes (new, updated, closed) since the specified `last_id`. Use for efficient polling.\n\n**Bootstrap flow:** On known zero-delay access, call `GET /api/v2/sports/{sportID}/events/{date}` with the snapshot scope you need. Use its positive whole-integer `meta.delta_last_id` only when that response explicitly reports `X-Data-Delay-Seconds: 0`, then pass it as `last_id`. If the header is positive, absent, or invalid, keep using scoped snapshots; do not substitute `0`.\n\n**Cursor age:** The endpoint does not reject a cursor for its age. An older `last_id` pages forward through the changes after it; keep polling while `meta.has_more` is `true`, continuing from each response's `meta.delta_last_id`. A `400` means a missing or malformed parameter, so fix the request instead of re-bootstrapping. If you lose your cursor, take at most one fresh scoped snapshot and resume only when it meets the same zero-delay and valid-cursor conditions. Do not loop bootstrap requests.\n\n**Visibility token:** Send the snapshot's `meta.affiliate_visibility_token` as `affiliate_visibility_token` on every poll. A `409` means the token is out of date: load a new snapshot and continue with its cursor and token.\n\n**Core live markets:** Event snapshots expand `market_ids=1,2,3` to include in-play IDs. This delta endpoint filters IDs literally, so poll `1,2,3,41,42,43` to receive full-game core updates before and during play. Returned rows retain their actual market IDs.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get market price changes since a given ID Returns market line price changes (new, updated, closed) since the specified `last_id`. Use for efficient polling.\n\n**Bootstrap flow:** On known zero-delay access, call `GET /api/v2/sports/{sportID}/events/{date}` with the snapshot scope you need. Use its positive whole-integer `meta.delta_last_id` only when that response explicitly reports `X-Data-Delay-Seconds: 0`, then pass it as `last_id`. If the header is positive, absent, or invalid, keep using scoped snapshots; do not substitute `0`.\n\n**Cursor age:** The endpoint does not reject a cursor for its age. An older `last_id` pages forward through the changes after it; keep polling while `meta.has_more` is `true`, continuing from each response's `meta.delta_last_id`. A `400` means a missing or malformed parameter, so fix the request instead of re-bootstrapping. If you lose your cursor, take at most one fresh scoped snapshot and resume only when it meets the same zero-delay and valid-cursor conditions. Do not loop bootstrap requests.\n\n**Visibility token:** Send the snapshot's `meta.affiliate_visibility_token` as `affiliate_visibility_token` on every poll. A `409` means the token is out of date: load a new snapshot and continue with its cursor and token.\n\n**Core live markets:** Event snapshots expand `market_ids=1,2,3` to include in-play IDs. This delta endpoint filters IDs literally, so poll `1,2,3,41,42,43` to receive full-game core updates before and during play. Returned rows retain their actual market IDs.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "last_id",
@@ -393,9 +384,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -414,8 +402,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Literal comma-separated market-ID filter. To poll full-game core updates before and during play, include `1,2,3,41,42,43`; event snapshots expand `1,2,3` to include the in-play IDs.",
@@ -468,7 +455,7 @@
       "method": "GET",
       "path": "/api/v2/markets/history",
       "title": "Get price history for specific market line prices",
-      "description": "Get price history for specific market line prices Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get price history for specific market line prices Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "market_line_price_ids",
@@ -483,8 +470,7 @@
               "maxItems": 50,
               "minimum": 1,
               "maximum": 9007199254740991,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated market line price IDs (max 50)"
@@ -561,7 +547,7 @@
       "method": "GET",
       "path": "/api/v2/markets/participants",
       "title": "Get market participants",
-      "description": "Get market participants Lists teams, players, or result sides for the requested event and markets. Use `participant_id` from this response, rather than `id`, to filter a participant-specific chart. Market `3` totals use `TYPE_RESULT` Over and Under participants, while markets `1` and `2` use `TYPE_TEAM` participants. For example, discover totals with `GET /api/v2/markets/participants?event_id=733a06aa4f4f2a3af7872c3667a60f22&market_ids=3&participant_type=TYPE_RESULT`, then request each discovered side from `GET /api/v2/events/{eventID}/markets/{marketID}/history`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get market participants Lists teams, players, or result sides for the requested event and markets. Use `participant_id` from this response, rather than `id`, to filter a participant-specific chart. Market `3` totals use `TYPE_RESULT` Over and Under participants, while markets `1` and `2` use `TYPE_TEAM` participants. For example, discover totals with `GET /api/v2/markets/participants?event_id=733a06aa4f4f2a3af7872c3667a60f22&market_ids=3&participant_type=TYPE_RESULT`, then request each discovered side from `GET /api/v2/events/{eventID}/markets/{marketID}/history`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "market_ids",
@@ -576,8 +562,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated market IDs. Defaults to `1,2,3` when omitted.",
@@ -607,8 +592,7 @@
               "maxItems": 50,
               "minimum": 0,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated public canonical participant IDs to return.",
@@ -653,7 +637,7 @@
       "method": "GET",
       "path": "/api/v2/teams/{teamID}/",
       "title": "Get a team by ID",
-      "description": "Get a team by ID Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get a team by ID Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "teamID",
@@ -690,7 +674,7 @@
       "method": "GET",
       "path": "/api/v2/teams/{teamID}/players",
       "title": "Get players for a team",
-      "description": "Get players for a team Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get players for a team Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "teamID",
@@ -727,7 +711,7 @@
       "method": "GET",
       "path": "/api/v2/teams/{teamID}/stats",
       "title": "Get season stats for a team",
-      "description": "Get season stats for a team Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get season stats for a team Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "teamID",
@@ -751,8 +735,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated stat IDs (max 12)",
@@ -804,7 +787,7 @@
       "method": "GET",
       "path": "/api/v2/teams/{teamID}/players/stats",
       "title": "Get player season stats for a team",
-      "description": "Get player season stats for a team Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get player season stats for a team Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "teamID",
@@ -828,8 +811,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated stat IDs (max 12)",
@@ -847,8 +829,7 @@
               "maxItems": 6,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated player IDs",
@@ -899,7 +880,7 @@
       "method": "GET",
       "path": "/api/v2/players/{playerID}",
       "title": "Get a player by ID",
-      "description": "Get a player by ID Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get a player by ID Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "playerID",
@@ -935,7 +916,7 @@
       "method": "GET",
       "path": "/api/v2/sports",
       "title": "List all sports",
-      "description": "List all sports Returns all available sports with their IDs. No authentication required. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "List all sports Returns all available sports with their IDs. No authentication required. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [],
       "body": null,
       "body_required": false,
@@ -962,7 +943,7 @@
       "method": "GET",
       "path": "/api/v2/sports/dates",
       "title": "Get available dates for multiple sports",
-      "description": "Get available dates for multiple sports Returns dates with events for the specified sport IDs. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get available dates for multiple sports Returns dates with events for the specified sport IDs. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sport_ids",
@@ -976,8 +957,7 @@
               "maxItems": 50,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated sport IDs",
@@ -1034,7 +1014,7 @@
       "method": "GET",
       "path": "/api/v2/sports/markets/{date}",
       "title": "Get available markets by date",
-      "description": "Get available markets by date Returns available market definitions for each sport on the given date. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get available markets by date Returns available market definitions for each sport on the given date. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "date",
@@ -1095,7 +1075,7 @@
       "method": "GET",
       "path": "/api/v2/sports/events/{date}",
       "title": "Get events across sports for a date",
-      "description": "Get events across sports for a date Returns every game of the named sports on one date, with scores, teams and prices. Name the markets and books you need with market_ids and affiliate_ids, and send main_line=true unless you need alternate lines: without them a busy day can be many megabytes. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Spreads and totals are missing this way before September 8, 2026, and for many Caesars (35) games in December 2026: read them from v1GetClosingBySportAndDate. Moneylines are missing before May 19, 2026: read them from v2GetClosingBySportAndDate, which starts in February 2026. Both need a plan whose history reaches back that far. To list games without prices, call list_events. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get events across sports for a date Returns every game of the named sports on one date, with scores, teams and prices. Name the markets and books you need with market_ids and affiliate_ids, and send main_line=true unless you need alternate lines: without them a busy day can be many megabytes. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Spreads and totals are missing this way before September 8, 2026, and for many Caesars (35) games in December 2026: read them from v1GetClosingBySportAndDate. Moneylines are missing before May 19, 2026: read them from v2GetClosingBySportAndDate, which starts in February 2026. Both need a plan whose history reaches back that far. To list games without prices, call list_events. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "date",
@@ -1119,8 +1099,7 @@
               "maxItems": 50,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated sport IDs",
@@ -1150,8 +1129,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated market IDs, at most 12. Defaults to 1,2,3 (moneyline, spread, total), plus 563 for soccer and the NHL.",
@@ -1170,9 +1148,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -1245,7 +1220,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/teams",
       "title": "Get teams for a sport",
-      "description": "Get teams for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get teams for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -1282,7 +1257,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/events/{date}",
       "title": "Get events with markets for a sport and date",
-      "description": "Get events with markets for a sport and date Returns events with full market/odds data for the specified sport and date. This is the primary endpoint for building odds screens. For several sports on one date, make one v2GetEventsByDate call with market_ids, affiliate_ids and main_line=true, not one call per sport.\n\n`main_line=true` also excludes closed prices while selecting main lines. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Spreads and totals are missing this way before September 8, 2026, and for many Caesars (35) games in December 2026: read them from v1GetClosingBySportAndDate. Moneylines are missing before May 19, 2026: read them from v2GetClosingBySportAndDate, which starts in February 2026. Both need a plan whose history reaches back that far.\n\nFor known zero-delay access, this response's positive whole-integer `meta.delta_last_id` can bootstrap `/api/v2/markets/delta` only when this response explicitly reports `X-Data-Delay-Seconds: 0`. If that header is positive, absent, or invalid, use scoped snapshots instead; do not start market-delta polling with `0`.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get events with markets for a sport and date Returns events with full market/odds data for the specified sport and date. This is the primary endpoint for building odds screens. For several sports on one date, make one v2GetEventsByDate call with market_ids, affiliate_ids and main_line=true, not one call per sport.\n\n`main_line=true` also excludes closed prices while selecting main lines. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Spreads and totals are missing this way before September 8, 2026, and for many Caesars (35) games in December 2026: read them from v1GetClosingBySportAndDate. Moneylines are missing before May 19, 2026: read them from v2GetClosingBySportAndDate, which starts in February 2026. Both need a plan whose history reaches back that far.\n\nFor known zero-delay access, this response's positive whole-integer `meta.delta_last_id` can bootstrap `/api/v2/markets/delta` only when this response explicitly reports `X-Data-Delay-Seconds: 0`. If that header is positive, absent, or invalid, use scoped snapshots instead; do not start market-delta polling with `0`.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -1330,8 +1305,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated market IDs. Defaults to `1,2,3` (Moneyline, Spread, Total); for soccer leagues and NHL the default is `1,2,3,563`. The soccer 3-way moneyline (home/draw/away) is served on market 1 as three participants; market 563 carries the NHL 60-minute regulation-time line.\n**Limit: 12 market IDs per request.** Requests with more than 12 IDs are rejected with a `400` — split larger requests into batches of 12, or omit the parameter to use the default.\nOn market-definition endpoints (`/api/v2/events/{eventID}/markets`, `/api/v2/sports/{sportID}/markets/{date}`), omitting `market_ids` returns all available market definitions instead of the default set.\nCommon IDs: 1=Moneyline, 2=Spread, 3=Total, 29=Player Points, 35=Player Rebounds, 38=Three Pointers, 39=Player Assists, 93=Player PRA, 94=Team Totals.\nLive variants: 41=Live ML, 42=Live Spread, 43=Live Total.\n",
@@ -1349,8 +1323,7 @@
               "maxItems": 50,
               "minimum": 0,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated participant IDs to filter (max 99)",
@@ -1384,9 +1357,6 @@
               "minimum": 0,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": true
             }
           },
@@ -1512,7 +1482,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/dates",
       "title": "Get available dates for a sport",
-      "description": "Get available dates for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get available dates for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -1576,7 +1546,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/divisions",
       "title": "Get divisions for a sport",
-      "description": "Get divisions for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get divisions for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -1613,7 +1583,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/conferences",
       "title": "Get conferences for a sport",
-      "description": "Get conferences for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get conferences for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -1650,7 +1620,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/futures",
       "title": "Get futures for a sport",
-      "description": "Get futures for a sport Returns futures/outright **competition events** (e.g. tournament winner) for a sport, with future-class markets in the standard V2 market → participants → lines → prices shape and per-market settlement state. Competition events are excluded from the dated game endpoints and served only here. **Early access — requires an Ultra plan or higher.**\n\nA competition is an **interval**, not an instant: `event_date` is when it starts and `settle_by` is when it must have graded. Futures events carry no `teams` array and no score — the human-readable identity is `schedule.event_name`.\n\n**Date filtering uses interval overlap.** An event is returned when its `[event_date, settle_by]` span intersects the requested window — `settle_by >= from` and `event_date <= to`. So the default `from=now` means \"in flight right now\" and matches a season future that started months ago.\n\n**Paging is keyset-based** (no skip parameter). When more results exist the response carries `meta.next_cursor`; pass it back verbatim as `cursor`. Ordering is soonest-to-resolve first: `settle_by`, then `event_date`, then `event_id`. `meta.count` is the number of events on the page, `meta.has_more` says whether another page exists, and `meta.total` is the number of events matching your filters across all pages, so a single call tells you the size of the listing.\n\n**Default visibility:** settled markets are removed per market, an event is hidden once every requested future-class market on it has settled, and terminal (final/canceled/abandoned) events are excluded. `include_settled=true` lifts all of those **and** the default `from=now`, so settled history is reachable.\n\n**Delta bootstrap:** On known zero-delay access, `meta.delta_last_id` can seed `GET /api/v2/markets/delta` only when this snapshot explicitly reports `X-Data-Delay-Seconds: 0`; it is a positive whole-integer cursor. With a positive, absent, or invalid delay header, keep using scoped snapshots and do not substitute `0`. Futures market IDs are **not** in the delta feed's default set — pass them explicitly (e.g. `market_ids=1141`) when polling. See the [Futures guide](/guides/futures) for the full integration recipe.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get futures for a sport Returns futures/outright **competition events** (e.g. tournament winner) for a sport, with future-class markets in the standard V2 market → participants → lines → prices shape and per-market settlement state. Competition events are excluded from the dated game endpoints and served only here. **Early access — requires an Ultra plan or higher.**\n\nA competition is an **interval**, not an instant: `event_date` is when it starts and `settle_by` is when it must have graded. Futures events carry no `teams` array and no score — the human-readable identity is `schedule.event_name`.\n\n**Date filtering uses interval overlap.** An event is returned when its `[event_date, settle_by]` span intersects the requested window — `settle_by >= from` and `event_date <= to`. So the default `from=now` means \"in flight right now\" and matches a season future that started months ago.\n\n**Paging is keyset-based** (no skip parameter). When more results exist the response carries `meta.next_cursor`; pass it back verbatim as `cursor`. Ordering is soonest-to-resolve first: `settle_by`, then `event_date`, then `event_id`. `meta.count` is the number of events on the page, `meta.has_more` says whether another page exists, and `meta.total` is the number of events matching your filters across all pages, so a single call tells you the size of the listing.\n\n**Default visibility:** settled markets are removed per market, an event is hidden once every requested future-class market on it has settled, and terminal (final/canceled/abandoned) events are excluded. `include_settled=true` lifts all of those **and** the default `from=now`, so settled history is reachable.\n\n**Delta bootstrap:** On known zero-delay access, `meta.delta_last_id` can seed `GET /api/v2/markets/delta` only when this snapshot explicitly reports `X-Data-Delay-Seconds: 0`; it is a positive whole-integer cursor. With a positive, absent, or invalid delay header, keep using scoped snapshots and do not substitute `0`. Futures market IDs are **not** in the delta feed's default set — pass them explicitly (e.g. `market_ids=1141`) when polling. See the [Futures guide](/guides/futures) for the full integration recipe.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -1740,8 +1710,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated market IDs, intersected with the future-class market set (1141 = Tournament Winner on every futures sport; golf adds 1392–1396). When omitted, all future-class markets are returned. Game-market IDs match no markets here (events still return, with empty markets arrays).",
@@ -1760,9 +1729,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -1809,7 +1775,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/futures/{eventID}",
       "title": "Get one futures competition, with progress and leaders",
-      "description": "Get one futures competition, with progress and leaders Returns **one** futures/outright competition event — the same envelope and event object shape as `GET /api/v2/sports/{sportID}/futures` (`meta.delta_last_id`, `events` with a single event carrying `event_id`, `sport_id`, `event_date`, `settle_by`, `event_status`, `settlement`, `schedule`, `markets`) — plus up to three optional detail-only keys not served on the listing. **Early access — requires an Ultra plan or higher.**\n\n**`progress`** — the competition's live non-odds state (a golf leaderboard, a team-sport standings table), refreshed on its own cycle independent of the odds board. `entries[].participant_id` is the same participant ID space `markets[].participants[].id` uses, so a progress row joins directly to a price. Omitted entirely (never `null`) when no progress document exists yet for the competition — \"priced, no odds-board progress\" is the normal state for a fresh team-championship board, not a degraded response. See [Competition Stats (Progress)](/guides/futures#competition-stats-progress) for the full field-by-field breakdown of both kinds live today.\n\n**`leaders`** / **`player_leaders`** — optional curated season-stats leaderboards, team-grain and player-grain respectively, for a hand-verified set of sports. Both reuse the same `{stat, stat_id, season_year, entries[]}` shape and are omitted entirely (never an empty array) when the sport is not curated or no stat rows exist yet — see [Competition Stats (Progress)](/guides/futures#competition-stats-progress) for the curated sport list and the two distinct entry ID spaces.\n\n**Settled competitions are always served here.** Unlike the listing (which hides settled markets and terminal events unless `include_settled=true`), this is a deep link to a specific competition you already hold the ID for, and it keeps working after settlement, with the graded results visible in `settlement`. There is no `include_settled` parameter on this endpoint.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get one futures competition, with progress and leaders Returns **one** futures/outright competition event — the same envelope and event object shape as `GET /api/v2/sports/{sportID}/futures` (`meta.delta_last_id`, `events` with a single event carrying `event_id`, `sport_id`, `event_date`, `settle_by`, `event_status`, `settlement`, `schedule`, `markets`) — plus up to three optional detail-only keys not served on the listing. **Early access — requires an Ultra plan or higher.**\n\n**`progress`** — the competition's live non-odds state (a golf leaderboard, a team-sport standings table), refreshed on its own cycle independent of the odds board. `entries[].participant_id` is the same participant ID space `markets[].participants[].id` uses, so a progress row joins directly to a price. Omitted entirely (never `null`) when no progress document exists yet for the competition — \"priced, no odds-board progress\" is the normal state for a fresh team-championship board, not a degraded response. See [Competition Stats (Progress)](/guides/futures#competition-stats-progress) for the full field-by-field breakdown of both kinds live today.\n\n**`leaders`** / **`player_leaders`** — optional curated season-stats leaderboards, team-grain and player-grain respectively, for a hand-verified set of sports. Both reuse the same `{stat, stat_id, season_year, entries[]}` shape and are omitted entirely (never an empty array) when the sport is not curated or no stat rows exist yet — see [Competition Stats (Progress)](/guides/futures#competition-stats-progress) for the curated sport list and the two distinct entry ID spaces.\n\n**Settled competitions are always served here.** Unlike the listing (which hides settled markets and terminal events unless `include_settled=true`), this is a deep link to a specific competition you already hold the ID for, and it keeps working after settlement, with the graded results visible in `settlement`. There is no `include_settled` parameter on this endpoint.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -1846,8 +1812,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated market IDs, intersected with the future-class market set. When omitted, all future-class markets are returned.",
@@ -1866,9 +1831,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -1913,7 +1875,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/openers/{date}",
       "title": "Get opening lines for a sport and date",
-      "description": "Get opening lines for a sport and date Returns events with the earliest recorded price for each available line at each sportsbook. Opening snapshots are available whenever a price has been recorded, including before, during, or after an event. Name the sportsbooks in `affiliate_ids`: a day of all sportsbooks can take too long or be too large to read. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get opening lines for a sport and date Returns events with the earliest recorded price for each available line at each sportsbook. Opening snapshots are available whenever a price has been recorded, including before, during, or after an event. Name the sportsbooks in `affiliate_ids`: a day of all sportsbooks can take too long or be too large to read. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -1961,8 +1923,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated market IDs. Defaults to `1,2,3` (Moneyline, Spread, Total); for soccer leagues and NHL the default is `1,2,3,563`. The soccer 3-way moneyline (home/draw/away) is served on market 1 as three participants; market 563 carries the NHL 60-minute regulation-time line.\n**Limit: 12 market IDs per request.** Requests with more than 12 IDs are rejected with a `400` — split larger requests into batches of 12, or omit the parameter to use the default.\nOn market-definition endpoints (`/api/v2/events/{eventID}/markets`, `/api/v2/sports/{sportID}/markets/{date}`), omitting `market_ids` returns all available market definitions instead of the default set.\nCommon IDs: 1=Moneyline, 2=Spread, 3=Total, 29=Player Points, 35=Player Rebounds, 38=Three Pointers, 39=Player Assists, 93=Player PRA, 94=Team Totals.\nLive variants: 41=Live ML, 42=Live Spread, 43=Live Total.\n",
@@ -1981,9 +1942,6 @@
               "minimum": 0,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": true
             }
           },
@@ -2064,7 +2022,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/closing/{date}",
       "title": "Get closing lines for a sport and date",
-      "description": "Get closing lines for a sport and date Returns events with the latest recorded price for each available line and sportsbook at or before each event's scheduled start time. Before an event starts, the snapshot is provisional. Period markets use the event start time as their closing cutoff. Name the sportsbooks in `affiliate_ids`: a day of all sportsbooks can take too long or be too large to read.\n\nHistorical-data access and the event-date lookback depend on your plan. Omit `hide_closed` or use `false` to include currently closed prices in completed-event snapshots. Events can be returned without prices when no recorded lines match the filters. Use market history for price changes over time; see the [Historical Odds guide](/guides/historical-odds).\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get closing lines for a sport and date Returns events with the latest recorded price for each available line and sportsbook at or before each event's scheduled start time. Before an event starts, the snapshot is provisional. Period markets use the event start time as their closing cutoff. Name the sportsbooks in `affiliate_ids`: a day of all sportsbooks can take too long or be too large to read.\n\nHistorical-data access and the event-date lookback depend on your plan. Omit `hide_closed` or use `false` to include currently closed prices in completed-event snapshots. Events can be returned without prices when no recorded lines match the filters. Use market history for price changes over time; see the [Historical Odds guide](/guides/historical-odds).\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -2112,8 +2070,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated market IDs. Defaults to `1,2,3` (Moneyline, Spread, Total); for soccer leagues and NHL the default is `1,2,3,563`. The soccer 3-way moneyline (home/draw/away) is served on market 1 as three participants; market 563 carries the NHL 60-minute regulation-time line.\n**Limit: 12 market IDs per request.** Requests with more than 12 IDs are rejected with a `400` — split larger requests into batches of 12, or omit the parameter to use the default.\nOn market-definition endpoints (`/api/v2/events/{eventID}/markets`, `/api/v2/sports/{sportID}/markets/{date}`), omitting `market_ids` returns all available market definitions instead of the default set.\nCommon IDs: 1=Moneyline, 2=Spread, 3=Total, 29=Player Points, 35=Player Rebounds, 38=Three Pointers, 39=Player Assists, 93=Player PRA, 94=Team Totals.\nLive variants: 41=Live ML, 42=Live Spread, 43=Live Total.\n",
@@ -2132,9 +2089,6 @@
               "minimum": 0,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": true
             }
           },
@@ -2215,7 +2169,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/markets/{date}",
       "title": "Get available markets for a sport and date",
-      "description": "Get available markets for a sport and date Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get available markets for a sport and date Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -2289,7 +2243,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sport_id}/odds/best-lines/{date}",
       "title": "Get Bulk Best Lines by Sport and Date",
-      "description": "Get Bulk Best Lines by Sport and Date Returns the best currently open sportsbook price for each matching\nevent/market/participant selection on a sport date. This is the\ncollection form of the event best-line endpoint and avoids making one\nrequest per event. By default it considers only main lines; set\ninclude_alternates=true to rank alternate and extended lines.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get Bulk Best Lines by Sport and Date Returns the best currently open sportsbook price for each matching\nevent/market/participant selection on a sport date. This is the\ncollection form of the event best-line endpoint and avoids making one\nrequest per event. By default it considers only main lines; set\ninclude_alternates=true to rank alternate and extended lines.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sport_id",
@@ -2419,9 +2373,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -2508,7 +2459,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sport_id}/odds/steamers/{date}",
       "title": "Get Steamers by Sport and Date",
-      "description": "Get Steamers by Sport and Date Returns open prices for a sport and event date whose implied\nprobability moved the most during the requested lookback window.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get Steamers by Sport and Date Returns open prices for a sport and event date whose implied\nprobability moved the most during the requested lookback window.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sport_id",
@@ -2570,9 +2521,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -2614,7 +2562,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sport_id}/odds/outliers/{date}",
       "title": "Get Bookmaker Outliers by Sport and Date",
-      "description": "Get Bookmaker Outliers by Sport and Date Returns prices from one sportsbook that are most out of line with the\npeer-book consensus for matching event, market, period, participant,\nand line. The date scope keeps the query bounded and cacheable.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get Bookmaker Outliers by Sport and Date Returns prices from one sportsbook that are most out of line with the\npeer-book consensus for matching event, market, period, participant,\nand line. The date scope keeps the query bounded and cacheable.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sport_id",
@@ -2646,10 +2594,7 @@
           "schema": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 2147483647,
-            "excludedValues": [
-              27
-            ]
+            "maximum": 2147483647
           }
         },
         {
@@ -2702,9 +2647,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -2746,7 +2688,7 @@
       "method": "GET",
       "path": "/api/v2/affiliates",
       "title": "List all sportsbooks/affiliates",
-      "description": "List all sportsbooks/affiliates Returns currently published sportsbooks with IDs, names, URLs, and an integration `status` (`healthy`, `unhealthy`, or `beta`). Availability can vary by sport and market. No authentication required.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "List all sportsbooks/affiliates Returns currently published sportsbooks with IDs, names, URLs, and an integration `status` (`healthy`, `unhealthy`, or `beta`). Availability can vary by sport and market. No authentication required.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "include",
@@ -2787,7 +2729,7 @@
       "method": "GET",
       "path": "/api/v2/sportsbooks",
       "title": "List all sportsbooks (alias for /affiliates)",
-      "description": "List all sportsbooks (alias for /affiliates) Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "List all sportsbooks (alias for /affiliates) Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "include",
@@ -2825,7 +2767,7 @@
       "method": "GET",
       "path": "/api/v2/season_types",
       "title": "List season types per sport",
-      "description": "List season types per sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "List season types per sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [],
       "body": null,
       "body_required": false,
@@ -2850,7 +2792,7 @@
       "method": "GET",
       "path": "/api/v2/public/tournament/{tournament}",
       "title": "Read public allowlisted tournament schedule and scores (no odds)",
-      "description": "Read public allowlisted tournament schedule and scores (no odds) Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Read public allowlisted tournament schedule and scores (no odds) Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "tournament",
@@ -2890,7 +2832,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}",
       "title": "Get a single event with markets",
-      "description": "Get a single event with markets `main_line=true` also excludes closed prices while selecting main lines.\n\nPre-match prices close when a game starts. For a game that has started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market. `closed_at` is that moment, which can be minutes after the scheduled start. If one side has several prices from a sportsbook, the latest `closed_at` is the last one. Spreads and totals are missing this way before September 8, 2026, and for many Caesars (35) games in December 2026: read them from v1GetClosingBySportAndDate. Moneylines are missing before May 19, 2026: read them from v2GetEventClosing, which starts in February 2026. Both need a plan whose history reaches back that far. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get a single event with markets `main_line=true` also excludes closed prices while selecting main lines.\n\nPre-match prices close when a game starts. For a game that has started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market. `closed_at` is that moment, which can be minutes after the scheduled start. If one side has several prices from a sportsbook, the latest `closed_at` is the last one. Spreads and totals are missing this way before September 8, 2026, and for many Caesars (35) games in December 2026: read them from v1GetClosingBySportAndDate. Moneylines are missing before May 19, 2026: read them from v2GetEventClosing, which starts in February 2026. Both need a plan whose history reaches back that far. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -2917,8 +2859,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated market IDs. Defaults to `1,2,3` (Moneyline, Spread, Total); for soccer leagues and NHL the default is `1,2,3,563`. The soccer 3-way moneyline (home/draw/away) is served on market 1 as three participants; market 563 carries the NHL 60-minute regulation-time line.\n**Limit: 12 market IDs per request.** Requests with more than 12 IDs are rejected with a `400` — split larger requests into batches of 12, or omit the parameter to use the default.\nOn market-definition endpoints (`/api/v2/events/{eventID}/markets`, `/api/v2/sports/{sportID}/markets/{date}`), omitting `market_ids` returns all available market definitions instead of the default set.\nCommon IDs: 1=Moneyline, 2=Spread, 3=Total, 29=Player Points, 35=Player Rebounds, 38=Three Pointers, 39=Player Assists, 93=Player PRA, 94=Team Totals.\nLive variants: 41=Live ML, 42=Live Spread, 43=Live Total.\n",
@@ -2936,8 +2877,7 @@
               "maxItems": 50,
               "minimum": 0,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated participant IDs to filter (max 99)",
@@ -2971,9 +2911,6 @@
               "minimum": 0,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": true
             }
           },
@@ -3064,7 +3001,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/openers",
       "title": "Get opening prices for an event",
-      "description": "Get opening prices for an event Returns the earliest recorded price for each available line at each sportsbook. Opening snapshots are available whenever a price has been recorded, including before, during, or after an event. The response always uses an `events` array, even for one event ID. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get opening prices for an event Returns the earliest recorded price for each available line at each sportsbook. Opening snapshots are available whenever a price has been recorded, including before, during, or after an event. The response always uses an `events` array, even for one event ID. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -3091,8 +3028,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated market IDs. Defaults to `1,2,3` (Moneyline, Spread, Total); for soccer leagues and NHL the default is `1,2,3,563`. The soccer 3-way moneyline (home/draw/away) is served on market 1 as three participants; market 563 carries the NHL 60-minute regulation-time line.\n**Limit: 12 market IDs per request.** Requests with more than 12 IDs are rejected with a `400` — split larger requests into batches of 12, or omit the parameter to use the default.\nOn market-definition endpoints (`/api/v2/events/{eventID}/markets`, `/api/v2/sports/{sportID}/markets/{date}`), omitting `market_ids` returns all available market definitions instead of the default set.\nCommon IDs: 1=Moneyline, 2=Spread, 3=Total, 29=Player Points, 35=Player Rebounds, 38=Three Pointers, 39=Player Assists, 93=Player PRA, 94=Team Totals.\nLive variants: 41=Live ML, 42=Live Spread, 43=Live Total.\n",
@@ -3111,9 +3047,6 @@
               "minimum": 0,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": true
             }
           },
@@ -3174,7 +3107,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/closing",
       "title": "Get closing prices for an event",
-      "description": "Get closing prices for an event Returns the latest recorded price for each available line and sportsbook at or before the event's scheduled start time. Before the event starts, the snapshot is provisional. Period markets use the event start time as their closing cutoff. The response always uses an `events` array, even for one event ID.\n\nHistorical-data access and the event-date lookback depend on your plan. Omit `hide_closed` or use `false` to include currently closed prices in completed-event snapshots. The event can be returned without prices when no recorded lines match the filters.\n\nFor price changes over time, use `GET /api/v2/events/{eventID}/markets/history` or `GET /api/v2/events/{eventID}/markets/{marketID}/history`. See the [Historical Odds guide](/guides/historical-odds) for examples.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get closing prices for an event Returns the latest recorded price for each available line and sportsbook at or before the event's scheduled start time. Before the event starts, the snapshot is provisional. Period markets use the event start time as their closing cutoff. The response always uses an `events` array, even for one event ID.\n\nHistorical-data access and the event-date lookback depend on your plan. Omit `hide_closed` or use `false` to include currently closed prices in completed-event snapshots. The event can be returned without prices when no recorded lines match the filters.\n\nFor price changes over time, use `GET /api/v2/events/{eventID}/markets/history` or `GET /api/v2/events/{eventID}/markets/{marketID}/history`. See the [Historical Odds guide](/guides/historical-odds) for examples.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -3201,8 +3134,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated market IDs. Defaults to `1,2,3` (Moneyline, Spread, Total); for soccer leagues and NHL the default is `1,2,3,563`. The soccer 3-way moneyline (home/draw/away) is served on market 1 as three participants; market 563 carries the NHL 60-minute regulation-time line.\n**Limit: 12 market IDs per request.** Requests with more than 12 IDs are rejected with a `400` — split larger requests into batches of 12, or omit the parameter to use the default.\nOn market-definition endpoints (`/api/v2/events/{eventID}/markets`, `/api/v2/sports/{sportID}/markets/{date}`), omitting `market_ids` returns all available market definitions instead of the default set.\nCommon IDs: 1=Moneyline, 2=Spread, 3=Total, 29=Player Points, 35=Player Rebounds, 38=Three Pointers, 39=Player Assists, 93=Player PRA, 94=Team Totals.\nLive variants: 41=Live ML, 42=Live Spread, 43=Live Total.\n",
@@ -3221,9 +3153,6 @@
               "minimum": 0,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": true
             }
           },
@@ -3284,7 +3213,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/markets",
       "title": "Get available markets for an event",
-      "description": "Get available markets for an event Returns the list of market definitions available for this event (not prices — use the event endpoint with market_ids for prices). Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get available markets for an event Returns the list of market definitions available for this event (not prices — use the event endpoint with market_ids for prices). Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -3310,8 +3239,7 @@
               "maxItems": 50,
               "minimum": 0,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated participant IDs to filter (max 99)",
@@ -3356,7 +3284,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/markets/history",
       "title": "Get market price history for an event",
-      "description": "Get market price history for an event Returns recorded price changes for the requested markets and sportsbooks, subject to your plan's historical-data access. Data can be available before, during, or after an event as prices are recorded. Each page is bounded by the requested limit. While `meta.has_more` is `true`, older rows are left to read: send the same request again with `cursor` set to `meta.next_cursor`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get market price history for an event Returns recorded price changes for the requested markets and sportsbooks, subject to your plan's historical-data access. Data can be available before, during, or after an event as prices are recorded. Each page is bounded by the requested limit. While `meta.has_more` is `true`, older rows are left to read: send the same request again with `cursor` set to `meta.next_cursor`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -3382,8 +3310,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated market IDs to filter. Defaults to `1,2,3`; maximum 12.",
@@ -3402,9 +3329,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -3495,7 +3419,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/markets/opening",
       "title": "Get opening prices for an event's markets",
-      "description": "Get opening prices for an event's markets Returns the first price of every line, alternates included, and does not say which one was the main line. For the spread and total that a sportsbook opened with, use v1GetOpenersBySportAndDate. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get opening prices for an event's markets Returns the first price of every line, alternates included, and does not say which one was the main line. For the spread and total that a sportsbook opened with, use v1GetOpenersBySportAndDate. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -3521,8 +3445,7 @@
               "maxItems": 12,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated market IDs",
@@ -3541,9 +3464,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -3574,7 +3494,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/markets/{marketID}/history",
       "title": "Get line price chart data for a specific market",
-      "description": "Get line price chart data for a specific market Returns time-series price data suitable for charting line movement. To chart one participant, first discover its public `participant_id` with `GET /api/v2/markets/participants` for the same event and market, then pass that value here. For totals (market `3`), discover the `TYPE_RESULT` Over and Under participants and request each side separately. Series are grouped by affiliate and can otherwise contain points for more than one participant. `main_line=true` keeps only the points that were the main line when written. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get line price chart data for a specific market Returns time-series price data suitable for charting line movement. To chart one participant, first discover its public `participant_id` with `GET /api/v2/markets/participants` for the same event and market, then pass that value here. For totals (market `3`), discover the `TYPE_RESULT` Over and Under participants and request each side separately. Series are grouped by affiliate and can otherwise contain points for more than one participant. `main_line=true` keeps only the points that were the main line when written. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -3623,9 +3543,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -3716,7 +3633,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/best-line",
       "title": "Get best available line for an event",
-      "description": "Get best available line for an event Returns the best moneyline, spread, and total across all sportsbooks. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get best available line for an event Returns the best moneyline, spread, and total across all sportsbooks. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -3770,9 +3687,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -3803,7 +3717,7 @@
       "method": "GET",
       "path": "/api/v2/events/{event_id}/odds/best-line",
       "title": "Get Best Available Line for an Event",
-      "description": "Get Best Available Line for an Event Returns the best currently open sportsbook price for one event market,\nplus the ranked matching prices. This endpoint is event-scoped, so no\ndate parameter is required.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get Best Available Line for an Event Returns the best currently open sportsbook price for one event market,\nplus the ranked matching prices. This endpoint is event-scoped, so no\ndate parameter is required.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "event_id",
@@ -3923,9 +3837,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -3967,7 +3878,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/plays",
       "title": "Get play-by-play for an event",
-      "description": "Get play-by-play for an event Returns the play-by-play timeline for a live or completed event — one entry per play with description, period, game clock, running score, and (as attribution rolls out) the players involved. Live game state and play-by-play require an **Ultra plan or higher**; keys on lower tiers receive a `403`. The companion `live_game_state` snapshot (current inning/quarter, count, base runners, possession, and more) is embedded on live event payloads for entitled keys. Also available for streaming via the `plays` channel on the V2 WebSocket.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get play-by-play for an event Returns the play-by-play timeline for a live or completed event — one entry per play with description, period, game clock, running score, and (as attribution rolls out) the players involved. Live game state and play-by-play require an **Ultra plan or higher**; keys on lower tiers receive a `403`. The companion `live_game_state` snapshot (current inning/quarter, count, base runners, possession, and more) is embedded on live event payloads for entitled keys. Also available for streaming via the `plays` channel on the V2 WebSocket.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -4028,7 +3939,7 @@
       "method": "GET",
       "path": "/api/v2/hedge",
       "title": "List Hedge Opportunities (v2)",
-      "description": "List Hedge Opportunities (v2) Returns current arbitrage/hedge opportunities across sportsbooks. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "List Hedge Opportunities (v2) Returns current arbitrage/hedge opportunities across sportsbooks. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "type",
@@ -4106,9 +4017,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           }
@@ -4177,7 +4085,7 @@
       "method": "GET",
       "path": "/api/v2/hedge/top",
       "title": "List Top Hedge Opportunities (v2)",
-      "description": "List Top Hedge Opportunities (v2) Returns the top arbitrage/hedge opportunities by edge. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "List Top Hedge Opportunities (v2) Returns the top arbitrage/hedge opportunities by edge. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "type",
@@ -4255,9 +4163,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           }
@@ -4326,7 +4231,7 @@
       "method": "GET",
       "path": "/api/v2/hedge/{id}",
       "title": "Get a Hedge Opportunity by ID (v2)",
-      "description": "Get a Hedge Opportunity by ID (v2) Returns one hedge opportunity from the selected opportunity type.\nIDs are unique within an opportunity type, not across every hedge type,\nso an ID copied from a non-mainlines feed must be requested with that\nfeed's concrete `type`. If omitted, `type` defaults to `mainlines` for\nbackwards compatibility. Only the enumerated generally available\nopportunity types are part of this public contract.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get a Hedge Opportunity by ID (v2) Returns one hedge opportunity from the selected opportunity type.\nIDs are unique within an opportunity type, not across every hedge type,\nso an ID copied from a non-mainlines feed must be requested with that\nfeed's concrete `type`. If omitted, `type` defaults to `mainlines` for\nbackwards compatibility. Only the enumerated generally available\nopportunity types are part of this public contract.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
@@ -4383,7 +4288,7 @@
       "method": "GET",
       "path": "/api/v2/hedge/event/{event_id}",
       "title": "List Hedge Opportunities for an Event (v2)",
-      "description": "List Hedge Opportunities for an Event (v2) Returns arbitrage/hedge opportunities for a specific event. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "List Hedge Opportunities for an Event (v2) Returns arbitrage/hedge opportunities for a specific event. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "event_id",
@@ -4462,9 +4367,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           }
@@ -4533,7 +4435,7 @@
       "method": "GET",
       "path": "/api/v2/odds/best-line",
       "title": "Get best available line using event_id query",
-      "description": "Get best available line using event_id query Returns the best currently open sportsbook price for one event market,\nplus the ranked matching prices. This endpoint is event-scoped, so no\ndate parameter is required.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get best available line using event_id query Returns the best currently open sportsbook price for one event market,\nplus the ranked matching prices. This endpoint is event-scoped, so no\ndate parameter is required.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "event_id",
@@ -4653,9 +4555,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -4697,7 +4596,7 @@
       "method": "GET",
       "path": "/api/v2/odds/steamers",
       "title": "Get Steamers by Sport and Date using sport_id/date query",
-      "description": "Get Steamers by Sport and Date using sport_id/date query Returns open prices for a sport and event date whose implied\nprobability moved the most during the requested lookback window.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get Steamers by Sport and Date using sport_id/date query Returns open prices for a sport and event date whose implied\nprobability moved the most during the requested lookback window.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sport_id",
@@ -4759,9 +4658,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -4803,7 +4699,7 @@
       "method": "GET",
       "path": "/api/v2/odds/outliers",
       "title": "Get Bookmaker Outliers by Sport and Date using sport_id/date query",
-      "description": "Get Bookmaker Outliers by Sport and Date using sport_id/date query Returns prices from one sportsbook that are most out of line with the\npeer-book consensus for matching event, market, period, participant,\nand line. The date scope keeps the query bounded and cacheable.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get Bookmaker Outliers by Sport and Date using sport_id/date query Returns prices from one sportsbook that are most out of line with the\npeer-book consensus for matching event, market, period, participant,\nand line. The date scope keeps the query bounded and cacheable.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sport_id",
@@ -4835,10 +4731,7 @@
           "schema": {
             "type": "integer",
             "minimum": 1,
-            "maximum": 2147483647,
-            "excludedValues": [
-              27
-            ]
+            "maximum": 2147483647
           }
         },
         {
@@ -4891,9 +4784,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -4935,7 +4825,7 @@
       "method": "GET",
       "path": "/api/v2/odds/sample",
       "title": "Get a fixed V2 odds showcase sample",
-      "description": "Get a fixed V2 odds showcase sample Returns a static, marked single-event V2 odds showcase for schema and coverage evaluation. Requires an API key, returns X-Datapoints: 0, consumes zero data points, and remains reachable when Free keys hit daily or monthly caps. Static fixture; must not be polled. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get a fixed V2 odds showcase sample Returns a static, marked single-event V2 odds showcase for schema and coverage evaluation. Requires an API key, returns X-Datapoints: 0, consumes zero data points, and remains reachable when Free keys hit daily or monthly caps. Static fixture; must not be polled. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [],
       "body": null,
       "body_required": false,
@@ -4960,7 +4850,7 @@
       "method": "GET",
       "path": "/api/v2/odds/consensus",
       "title": "Get fair-value consensus",
-      "description": "Get fair-value consensus Get de-vigged fair-value sportsbook consensus and exchange-price cross-checks for prematch two-way markets on an event. Exchanges never vote in the sportsbook core. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get fair-value consensus Get de-vigged fair-value sportsbook consensus and exchange-price cross-checks for prematch two-way markets on an event. Exchanges never vote in the sportsbook core. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "odds_format",
@@ -5049,9 +4939,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           }
@@ -5129,7 +5016,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/odds/consensus",
       "title": "Get event fair-value consensus",
-      "description": "Get event fair-value consensus Path-parameter variant of fair-value sportsbook consensus and exchange cross-checks for prematch two-way markets on one event. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get event fair-value consensus Path-parameter variant of fair-value sportsbook consensus and exchange cross-checks for prematch two-way markets on one event. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -5218,9 +5105,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           }
@@ -5298,7 +5182,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/odds/consensus/{date}",
       "title": "Get fair-value consensus by sport and date",
-      "description": "Get fair-value consensus by sport and date Get de-vigged fair-value sportsbook consensus and exchange cross-checks across a prematch sport/date slate. Exchanges never vote in the sportsbook core. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get fair-value consensus by sport and date Get de-vigged fair-value sportsbook consensus and exchange cross-checks across a prematch sport/date slate. Exchanges never vote in the sportsbook core. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -5409,9 +5293,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           }
@@ -5513,7 +5394,7 @@
       "method": "GET",
       "path": "/api/v2/odds/dislocations",
       "title": "Get cross-venue dislocations",
-      "description": "Get cross-venue dislocations Scan a single event for ranked positive-edge price dislocations where prediction exchanges (Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook) or retail sportsbooks quote richer than de-vigged fair-value sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way). Omit market_id/period_id to scan all prematch markets and non-live periods from memory. Exchanges never vote in the sportsbook core. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get cross-venue dislocations Scan a single event for ranked positive-edge price dislocations where prediction exchanges (Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook) or retail sportsbooks quote richer than de-vigged fair-value sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way). Omit market_id/period_id to scan all prematch markets and non-live periods from memory. Exchanges never vote in the sportsbook core. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "odds_format",
@@ -5602,9 +5483,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           }
@@ -5730,7 +5608,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/odds/dislocations",
       "title": "Get event cross-venue dislocations",
-      "description": "Get event cross-venue dislocations Path-parameter variant scanning one event for ranked positive-edge cross-venue and retail sportsbook dislocations versus fair-value sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way). Omit market_id/period_id to scan all prematch markets and non-live periods from memory. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get event cross-venue dislocations Path-parameter variant scanning one event for ranked positive-edge cross-venue and retail sportsbook dislocations versus fair-value sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way). Omit market_id/period_id to scan all prematch markets and non-live periods from memory. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
@@ -5819,9 +5697,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           }
@@ -5947,7 +5822,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/odds/dislocations/{date}",
       "title": "Get cross-venue dislocations by sport and date",
-      "description": "Get cross-venue dislocations by sport and date Scan a prematch sport/date slate for ranked positive-edge dislocations across prediction exchanges (Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook) and/or retail sportsbooks versus de-vigged fair-value sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way), with top-of-book USD liquidity and EV/Kelly metrics. Omit market_id/period_id to scan all prematch markets and non-live periods from memory. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get cross-venue dislocations by sport and date Scan a prematch sport/date slate for ranked positive-edge dislocations across prediction exchanges (Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook) and/or retail sportsbooks versus de-vigged fair-value sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way), with top-of-book USD liquidity and EV/Kelly metrics. Omit market_id/period_id to scan all prematch markets and non-live periods from memory. Requires Ultra+ API access. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -6058,9 +5933,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           }
@@ -6186,7 +6058,7 @@
       "method": "POST",
       "path": "/api/v2/odds/parlay-book",
       "title": "Find Best Same-Book Parlay Price",
-      "description": "Find Best Same-Book Parlay Price Returns sportsbooks that currently have every requested leg open, ranked\nby the combined same-book price. The response does not guarantee that a\nsportsbook will accept the exact betslip combination.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns. POST computes same-book prices from existing public prices; it does not submit a bet.",
+      "description": "Find Best Same-Book Parlay Price Returns sportsbooks that currently have every requested leg open, ranked\nby the combined same-book price. The response does not guarantee that a\nsportsbook will accept the exact betslip combination.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns. POST computes same-book prices from existing public prices; it does not submit a bet.",
       "parameters": [],
       "body": {
         "type": "object",
@@ -6265,10 +6137,7 @@
             "items": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 2147483647,
-              "excludedValues": [
-                27
-              ]
+              "maximum": 2147483647
             },
             "maxItems": 10,
             "uniqueItems": true
@@ -6303,7 +6172,7 @@
       "method": "POST",
       "path": "/api/v2/parlays/best-book",
       "title": "Find Best Same-Book Parlay Price",
-      "description": "Find Best Same-Book Parlay Price Returns sportsbooks that currently have every requested leg open, ranked\nby the combined same-book price. The response does not guarantee that a\nsportsbook will accept the exact betslip combination.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns. POST computes same-book prices from existing public prices; it does not submit a bet.",
+      "description": "Find Best Same-Book Parlay Price Returns sportsbooks that currently have every requested leg open, ranked\nby the combined same-book price. The response does not guarantee that a\nsportsbook will accept the exact betslip combination.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns. POST computes same-book prices from existing public prices; it does not submit a bet.",
       "parameters": [],
       "body": {
         "type": "object",
@@ -6382,10 +6251,7 @@
             "items": {
               "type": "integer",
               "minimum": 1,
-              "maximum": 2147483647,
-              "excludedValues": [
-                27
-              ]
+              "maximum": 2147483647
             },
             "maxItems": 10,
             "uniqueItems": true
@@ -6420,7 +6286,7 @@
       "method": "GET",
       "path": "/api/v1/events/{eventId}",
       "title": "Get a single event with lines",
-      "description": "Get a single event with lines Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get a single event with lines Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventId",
@@ -6459,9 +6325,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -6492,7 +6355,7 @@
       "method": "GET",
       "path": "/api/v1/events/{eventId}/lines/{lineId}",
       "title": "Get event by line ID",
-      "description": "Get event by line ID Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get event by line ID Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventId",
@@ -6552,7 +6415,7 @@
       "method": "GET",
       "path": "/api/v1/delta",
       "title": "Get event deltas (V1 format)",
-      "description": "Get event deltas (V1 format) Returns current V1 event snapshots for events whose data changed after the supplied event-delta cursor. Use it to keep a retained V1 event view current. The cursor must be known and newer than 30 minutes; the all-zero bootstrap cursor is not accepted here. Bootstrap with `/api/v1/deltaV2`, then pass each response's `meta.delta_last_id`. One response covers at most 75 changed events. While `meta.has_more` is `true`, more changes are waiting: send the next request right away. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get event deltas (V1 format) Returns current V1 event snapshots for events whose data changed after the supplied event-delta cursor. Use it to keep a retained V1 event view current. The cursor must be known and newer than 30 minutes; the all-zero bootstrap cursor is not accepted here. Bootstrap with `/api/v1/deltaV2`, then pass each response's `meta.delta_last_id`. One response covers at most 75 changed events. While `meta.has_more` is `true`, more changes are waiting: send the next request right away. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "last_id",
@@ -6599,9 +6462,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -6644,7 +6504,7 @@
       "method": "GET",
       "path": "/api/v1/deltaV2",
       "title": "Get event deltas (V2 format via V1 path)",
-      "description": "Get event deltas (V2 format via V1 path) Returns the same entries as v2GetDelta through the V1 path. This is an event-delta stream, not the integer-cursor market price delta feed. The all-zero cursor returns the current cursor with an empty `deltas` array; subsequently pass each response's `meta.delta_last_id`. Non-bootstrap cursors must be known and newer than 30 minutes. While `meta.has_more` is `true`, more changes are waiting: send the next request right away. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get event deltas (V2 format via V1 path) Returns the same entries as v2GetDelta through the V1 path. This is an event-delta stream, not the integer-cursor market price delta feed. The all-zero cursor returns the current cursor with an empty `deltas` array; subsequently pass each response's `meta.delta_last_id`. Non-bootstrap cursors must be known and newer than 30 minutes. While `meta.has_more` is `true`, more changes are waiting: send the next request right away. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "last_id",
@@ -6689,9 +6549,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -6722,7 +6579,7 @@
       "method": "GET",
       "path": "/api/v1/lines/best",
       "title": "Get best lines for multiple events",
-      "description": "Get best lines for multiple events Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get best lines for multiple events Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "event_ids",
@@ -6737,8 +6594,7 @@
               "maxItems": 50,
               "minimum": 1,
               "maximum": 2147483647,
-              "unique": true,
-              "excludedValues": []
+              "unique": true
             }
           },
           "description": "Comma-separated event IDs"
@@ -6782,9 +6638,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -6815,7 +6668,7 @@
       "method": "GET",
       "path": "/api/v1/lines/{id}/moneyline",
       "title": "Get moneyline price history for a line",
-      "description": "Get moneyline price history for a line Returns recorded moneyline price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get moneyline price history for a line Returns recorded moneyline price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
@@ -6888,7 +6741,7 @@
       "method": "GET",
       "path": "/api/v1/lines/{id}/total",
       "title": "Get total (over/under) price history for a line",
-      "description": "Get total (over/under) price history for a line Returns recorded over/under total price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get total (over/under) price history for a line Returns recorded over/under total price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
@@ -6961,7 +6814,7 @@
       "method": "GET",
       "path": "/api/v1/lines/{id}/team_total",
       "title": "Get team totals for a line",
-      "description": "Get team totals for a line Returns team-total price data for one sportsbook line, with period team totals when requested. For full in-play team-total history, use v2GetMarketHistoryByEvent with market_ids=96. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get team totals for a line Returns team-total price data for one sportsbook line, with period team totals when requested. For full in-play team-total history, use v2GetMarketHistoryByEvent with market_ids=96. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
@@ -7012,7 +6865,7 @@
       "method": "GET",
       "path": "/api/v1/lines/{id}/spread",
       "title": "Get spread price history for a line",
-      "description": "Get spread price history for a line Returns recorded spread and handicap price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get spread price history for a line Returns recorded spread and handicap price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
@@ -7085,7 +6938,7 @@
       "method": "GET",
       "path": "/api/v1/sports",
       "title": "List all sports",
-      "description": "List all sports Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "List all sports Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [],
       "body": null,
       "body_required": false,
@@ -7110,7 +6963,7 @@
       "method": "GET",
       "path": "/api/v1/sports/{sportID}/teams",
       "title": "Get teams for a sport",
-      "description": "Get teams for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get teams for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -7147,7 +7000,7 @@
       "method": "GET",
       "path": "/api/v1/sports/{sportID}/divisions",
       "title": "Get divisions for a sport",
-      "description": "Get divisions for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get divisions for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -7184,7 +7037,7 @@
       "method": "GET",
       "path": "/api/v1/sports/{sportID}/conferences",
       "title": "Get conferences for a sport",
-      "description": "Get conferences for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get conferences for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -7221,7 +7074,7 @@
       "method": "GET",
       "path": "/api/v1/sports/{sportID}/dates",
       "title": "Get available dates for a sport",
-      "description": "Get available dates for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get available dates for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -7285,7 +7138,7 @@
       "method": "GET",
       "path": "/api/v1/sports/{sportID}/schedule",
       "title": "Get event schedule for a sport",
-      "description": "Get event schedule for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get event schedule for a sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -7435,7 +7288,7 @@
       "method": "GET",
       "path": "/api/v1/sports/{sportID}/events/{date}",
       "title": "Get events with lines for a sport and date",
-      "description": "Get events with lines for a sport and date Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get events with lines for a sport and date Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -7503,9 +7356,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -7568,7 +7418,7 @@
       "method": "GET",
       "path": "/api/v1/sports/{sportID}/openers/{date}",
       "title": "Get opening lines for a sport and date",
-      "description": "Get opening lines for a sport and date Returns the games of one day with the moneyline, spread and total that each sportsbook opened with. Name the sportsbooks in `affiliate_ids`: a whole day can be too large to read. In the NBA, FanDuel (23) alone can take 50 KB per game. `conference_id` or `division_id` narrows the day. `0.0001` means no price. On older days, some sportsbooks have none. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get opening lines for a sport and date Returns the games of one day with the moneyline, spread and total that each sportsbook opened with. Name the sportsbooks in `affiliate_ids`: a whole day can be too large to read. In the NBA, FanDuel (23) alone can take 50 KB per game. `conference_id` or `division_id` narrows the day. `0.0001` means no price. On older days, some sportsbooks have none. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -7636,9 +7486,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -7700,7 +7547,7 @@
       "method": "GET",
       "path": "/api/v1/sports/{sportID}/closing/{date}",
       "title": "Get closing lines for a sport and date",
-      "description": "Get closing lines for a sport and date Returns the games of one day with the last pre-match moneyline, spread and total of each sportsbook. Use it for moneylines before February 2026, for spreads and totals before September 8, 2026, and for spreads and totals of Caesars (35) in December 2026. For all other closing lines, use v2GetClosingBySportAndDate with `main_line=true`: it has the price at the scheduled start, in a smaller answer. Some lines here were recorded during the game, most of them from April 2025 to June 2026. If `date_updated` is more than 15 minutes after the start (`event_date`), read the line's history (v1GetSpreads, v1GetTotals, v1GetMoneylines, with `limit=100`) and take the newest row at or before the start. If the page has none and `meta.has_more` is true, go on with `cursor`. Name the sportsbooks in `affiliate_ids`: a whole day can be too large to read. `conference_id` or `division_id` narrows it. `0.0001` means no price. On older days, some sportsbooks have none. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get closing lines for a sport and date Returns the games of one day with the last pre-match moneyline, spread and total of each sportsbook. Use it for moneylines before February 2026, for spreads and totals before September 8, 2026, and for spreads and totals of Caesars (35) in December 2026. For all other closing lines, use v2GetClosingBySportAndDate with `main_line=true`: it has the price at the scheduled start, in a smaller answer. Some lines here were recorded during the game, most of them from April 2025 to June 2026. If `date_updated` is more than 15 minutes after the start (`event_date`), read the line's history (v1GetSpreads, v1GetTotals, v1GetMoneylines, with `limit=100`) and take the newest row at or before the start. If the page has none and `meta.has_more` is true, go on with `cursor`. Name the sportsbooks in `affiliate_ids`: a whole day can be too large to read. `conference_id` or `division_id` narrows it. `0.0001` means no price. On older days, some sportsbooks have none. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -7768,9 +7615,6 @@
               "minimum": 1,
               "maximum": 2147483647,
               "unique": true,
-              "excludedValues": [
-                27
-              ],
               "zeroSentinelOnly": false
             }
           },
@@ -7832,7 +7676,7 @@
       "method": "GET",
       "path": "/api/v1/affiliates",
       "title": "List all sportsbooks/affiliates",
-      "description": "List all sportsbooks/affiliates Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "List all sportsbooks/affiliates Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "include",
@@ -7870,7 +7714,7 @@
       "method": "GET",
       "path": "/api/v1/sportsbooks",
       "title": "List all sportsbooks (alias)",
-      "description": "List all sportsbooks (alias) Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "List all sportsbooks (alias) Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "include",
@@ -7908,7 +7752,7 @@
       "method": "GET",
       "path": "/api/v1/season_types",
       "title": "List season types per sport",
-      "description": "List season types per sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "List season types per sport Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [],
       "body": null,
       "body_required": false,

@@ -100,7 +100,7 @@ Each tool is one route with its own checked path, query and body. No tool takes 
 
 54 of the V2 routes also answer under `/api/v1/v2/`. They are the same handlers, so they have no tools of their own.
 
-Private, admin and account routes are left out, and so are the retired hedge routes of V1, which answer `410`. Answers never contain credentials or internal fields. Sportsbook 27 is removed from them, and a multi-leg result that used it is left out completely.
+Private, admin and account routes are left out, and so are the retired hedge routes of V1, which answer `410`. Answers never contain credentials or internal fields.
 
 `product-operations.json` is the catalog behind these tools. `node scripts/generate-product-operations.mjs` makes it from `product-operation-source.json`; add `--check` to see whether it is up to date.
 

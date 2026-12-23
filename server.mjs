@@ -25,7 +25,6 @@ export const AGENT_BRIEF = `# Build with TheRundown
 The Product API contract is https://docs.therundown.io/openapi.yaml.
 The integration guide is https://therundown.io/build-with-ai.
 Discover current IDs with list_sports, list_markets, and list_affiliates.
-Exclude retired affiliate 27 even if stale reference data returns it.
 Preserve participant, period, and per-affiliate main-line identity. Public
 source_id and affiliate_source_ids mappings are preserved by the full Product
 operation tools; the original convenience tools return curated identities.
@@ -81,7 +80,6 @@ it does not call the Product API or return authenticated odds.
 
 ${FIRST_CONVERSATION}`;
 const SERVER = { name: 'therundown-data', version: '0.4.0' };
-const RETIRED_AFFILIATES = new Set([27]);
 const USAGE_HEADERS = [
   'x-datapoints', 'x-datapoints-used', 'x-datapoints-remaining',
   'x-datapoints-limit', 'x-datapoints-period', 'x-datapoints-reset',
@@ -107,8 +105,7 @@ const paging = {
 const filters = {
   market_ids: z.array(id).min(1).max(12).default([1, 2, 3])
     .describe('Canonical market IDs. Prematch 1/2/3; live 41/42/43. Discover with list_markets.'),
-  affiliate_ids: z.array(id.refine((value) => !RETIRED_AFFILIATES.has(value), 'Retired affiliate'))
-    .min(1).max(10).default([19, 23])
+  affiliate_ids: z.array(id).min(1).max(10).default([19, 23])
     .describe('Canonical affiliate IDs; defaults to 19 and 23. Discover current IDs with list_affiliates.'),
 };
 
@@ -182,7 +179,7 @@ const futureMetaOutput = z.strictObject({ count: anyScalar, total: anyScalar, ha
 const captureOutput = z.strictObject({
   source_url: z.string().url().optional(), started_at: z.string().optional(), finished_at: z.string().optional(),
   duration_ms: z.number().nonnegative().optional(), stop_reason: z.string().optional(),
-  received_frames: natural.optional(), received_bytes: natural.optional(), filtered_frames: natural.optional(),
+  received_frames: natural.optional(), received_bytes: natural.optional(),
   commands_sent: z.array(z.string()).optional(), frames: z.array(z.unknown()).optional(),
   snapshot_complete: z.array(z.string()).optional(), resync_ack: z.array(z.string()).optional(),
   resume_complete: z.record(z.string(), z.unknown()).optional(), incomplete: z.boolean().optional(),
@@ -340,7 +337,7 @@ function mainLineRows(event, args) {
           const affiliateId = Number(affiliate);
           // Preserve the API's per-affiliate main-line decision; never choose
           // one shared line or infer openness from a schedule status.
-          if (!isObject(price) || !args.affiliate_ids.includes(affiliateId) || RETIRED_AFFILIATES.has(affiliateId)
+          if (!isObject(price) || !args.affiliate_ids.includes(affiliateId)
             || (price.affiliate_id !== undefined && price.affiliate_id !== affiliateId)
             || price.is_main_line !== true || (price.closed_at != null && price.closed_at !== '')
             || price.price === 0.0001 || price.price === 0 || !Number.isFinite(price.price)) continue;
@@ -459,7 +456,7 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
       source_url: url.href,
       retrieved_at: new Date().toISOString(),
       usage,
-      data: publicProductData(await readBoundedJson(response)) ?? null,
+      data: publicProductData(await readBoundedJson(response)),
     };
   }
 
@@ -516,13 +513,13 @@ export function createDataServer({ apiKey = process.env.THERUNDOWN_API_KEY, fetc
 
   tool('list_affiliates', {
     title: 'List affiliates',
-    description: 'List currently published affiliate IDs and names, excluding retired affiliates. Do not use a catalog row as proof of plan access or an open offer for a sport or market.',
+    description: 'List currently published affiliate IDs and names. Do not use a catalog row as proof of plan access or an open offer for a sport or market.',
     input: z.strictObject({}),
     output: outputSchema(z.strictObject({ affiliates: z.array(affiliateOutput) })),
   }, async (_, signal) => {
     const result = await request('/api/v2/affiliates', {}, signal);
     result.data = { affiliates: expected(result.data?.affiliates)
-      .filter((affiliate) => isCanonicalId(affiliate?.affiliate_id) && !RETIRED_AFFILIATES.has(affiliate.affiliate_id))
+      .filter((affiliate) => isCanonicalId(affiliate?.affiliate_id))
       .map((affiliate) => pick(affiliate, affiliateOutput)) };
     return withEmptyExplanation(result, result.data.affiliates.length, 'The affiliates catalog returned no active canonical rows. This does not establish overall coverage or key entitlements.');
   });

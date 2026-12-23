@@ -45,7 +45,7 @@ const marketRows = (market_id) => [null, { market_id: 999, participants: [{ line
       19: { ...open, closed_at: null }, 23: { ...open, price: 105, closed_at: '', affiliate_id: 23 },
       2: { ...open, closed_at: '2026-09-06T18:00:01Z' }, 3: { ...open, is_main_line: false }, 4: { ...open, price: 0 },
       5: { ...open, price: 0.0001 }, 6: { ...open, price: '-110' }, 7: { ...open, affiliate_id: 19 }, 8: null, 9: [open],
-      21: open, 27: open,
+      21: open,
     } }],
   }],
 }, { market_id, name: 5, period_id: '1', participants: [{ id: {}, type: false, name: 3, lines: [
@@ -82,9 +82,9 @@ test('the six curated tools send their filters, and answer with nothing but the 
         { sport_id: null, sport_name: null }] },
       { sports: [{ sport_id: 41, sport_name: 'F1' }, {}, { sport_id: null, sport_name: null }] }],
     ['list_affiliates', {}, '/affiliates',
-      { affiliates: [{ affiliate_id: 28, affiliate_name: 'Book', private: 'x' }, { affiliate_id: 19, affiliate_name: 5 },
-        { affiliate_id: 27, affiliate_name: 'Retired' }, { affiliate_id: '28' }, { affiliate_id: 0 }, null] },
-      { affiliates: [{ affiliate_id: 28, affiliate_name: 'Book' }, { affiliate_id: 19 }] }],
+      { affiliates: [{ affiliate_id: 27, affiliate_name: 'Bet365', private: 'x' }, { affiliate_id: 19, affiliate_name: 5 },
+        { affiliate_id: '27' }, { affiliate_id: 0 }, null] },
+      { affiliates: [{ affiliate_id: 27, affiliate_name: 'Bet365' }, { affiliate_id: 19 }] }],
     ['list_markets', { sport_id: 3, live: true, limit: 1 }, '/markets',
       [{ ...MARKET, live: false, sports: [3] }, { ...MARKET, sports: [4] }, MARKET, { ...MARKET, sports: [3, '3', {}, 0], private: 'x' },
         { ...MARKET, sports: [3] }],
@@ -116,8 +116,8 @@ test('the six curated tools send their filters, and answer with nothing but the 
     ['list_events', { sport_id: 3, sport_ids: [4, 3], date: '2026-09-06', offset: 60 },
       '/sports/events/2026-09-06?sport_ids=3,4&market_ids=1,2,3&affiliate_ids=19,23&main_line=true&offset=60',
       { events: [{ ...EVENT, score: null }] }, page([{ ...EVENT, score: null, teams: [], market_ids: [] }])],
-    ['list_events', { sport_ids: [4], date: '2026-09-06' },
-      '/sports/4/events/2026-09-06?market_ids=1,2,3&affiliate_ids=19,23&main_line=true&offset=0',
+    ['list_events', { sport_ids: [4], date: '2026-09-06', affiliate_ids: [19, 27] },
+      '/sports/4/events/2026-09-06?market_ids=1,2,3&affiliate_ids=19,27&main_line=true&offset=0',
       { events: [{ ...EVENT, score: null }] }, page([{ ...EVENT, score: null, teams: [], market_ids: [] }])],
     ['get_main_lines', { event_id: 'evt-1', affiliate_ids: AFFILIATES },
       `/events/evt-1?market_ids=1,2,3&affiliate_ids=${AFFILIATES}&main_line=true&include_live=false`,
@@ -234,10 +234,10 @@ test('wrong input is refused before a request', async (t) => {
   const count = (length) => Array.from({ length }, (_, i) => i + 1);
   for (const [name, ...inputs] of [
     ['list_events', { ...day, date: '2026-02-30' }, { ...day, date: '2026-9-06' }, { ...day, extra: true }, { ...day, sport_id: 0 },
-      { ...day, market_ids: count(13) }, { ...day, market_ids: [] }, { ...day, affiliate_ids: count(11) }, { ...day, affiliate_ids: [27] },
+      { ...day, market_ids: count(13) }, { ...day, market_ids: [] }, { ...day, affiliate_ids: count(11) }, { ...day, affiliate_ids: [0] },
       { ...day, page: 0 }, { ...day, limit: 201 }, { ...day, sport_ids: [] }, { ...day, sport_ids: [0] }, { ...day, sport_ids: count(51) }],
     ['get_main_lines', { event_id: '../secret' }, { event_id: 'a'.repeat(81) }],
-    ['list_futures', { sport_id: 40, affiliate_ids: [27] }, { sport_id: 40, cursor: 'a\nb' }, { sport_id: 40, cursor: '' }],
+    ['list_futures', { sport_id: 40, cursor: 'a\nb' }, { sport_id: 40, cursor: '' }],
   ]) {
     for (const input of inputs) assert.match(await call(name, input, true), /Input validation error/, JSON.stringify(input));
   }
