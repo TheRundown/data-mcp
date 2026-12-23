@@ -120,7 +120,7 @@ test('the six curated tools send their filters, and answer with nothing but the 
       '/sports/4/events/2026-09-06?market_ids=1,2,3&affiliate_ids=19,23&main_line=true&offset=0',
       { events: [{ ...EVENT, score: null }] }, page([{ ...EVENT, score: null, teams: [], market_ids: [] }])],
     ['get_main_lines', { event_id: 'evt-1', affiliate_ids: AFFILIATES },
-      `/events/evt-1?market_ids=1,2,3&affiliate_ids=${AFFILIATES}&main_line=true`,
+      `/events/evt-1?market_ids=1,2,3&affiliate_ids=${AFFILIATES}&main_line=true&include_live=false`,
       { events: [{ event_id: 'evt-2' }, { ...EVENT, markets: marketRows(1) }] },
       { event: { ...EVENT, teams: [], market_ids: [999, 1, 1] }, ...page(lineRows(1)) }],
     ['list_futures', { sport_id: 40, market_ids: [1141], affiliate_ids: AFFILIATES, limit: 3, cursor: 'this', include_settled: true },
@@ -181,7 +181,7 @@ test('an empty answer says what was asked for', async (t) => {
     ...[
       [{}, /filters\. usage shows/],
       [{ event_date: '2099-01-01T00:00:00Z', score: { event_status: 'STATUS_SCHEDULED' } }, /filters\. usage shows/],
-      [{ event_date: '2026-09-06T17:00:00Z', score: { event_status: 'STATUS_FINAL' } }, /start has passed \(event_status: STATUS_FINAL\)\. Pre-match prices close/],
+      [{ event_date: '2026-09-06T17:00:00Z', score: { event_status: 'STATUS_FINAL' } }, /start has passed \(event_status: STATUS_FINAL\)\. .* call v2GetEventByID with line_scope main/],
       [{ event_date: '2026-09-06T17:00:00Z' }, /start has passed \(event_status: unknown\)/],
     ].map(([game, message]) => ['get_main_lines', { event_id: 'evt-1' }, { events: [{ event_id: 'evt-1', ...game }] },
       message, { event_id: 'evt-1', ...filters }]),
@@ -263,7 +263,7 @@ test('an API error tells the status, the limits and what is missing, and nothing
     [403, {}, { error: 'toString', plan: 'enterprise' }, /denied/, {}],
     [403, {}, { error: 'private'.repeat(20_000) }, /denied/, {}],
     [403, {}, undefined, /denied/, {}],
-    [404, {}, { error: futures }, /Rediscover the event ID/, {}],
+    [404, {}, { error: futures }, /nothing for this ID\. .* no data of this kind/, {}],
     [409, {}, {}, /Load a new snapshot/, {}],
     [429, { 'Retry-After': '30', 'X-Tier': 'Free', 'X-Datapoints-Remaining': '45', 'X-Datapoints-Monthly-Remaining': '0' },
       { error: 'Monthly data point limit reached' }, /Respect retry_after/,
@@ -371,9 +371,9 @@ test('without a key the server shows its tools and its brief, and refuses every 
     assert.deepEqual([annotations.readOnlyHint, annotations.destructiveHint], [true, false]);
   }
   // A text may only send an app to a tool that it can call.
-  const texts = [AGENT_BRIEF, ...tools.map(({ description }) => description)].join('\n');
+  const texts = [AGENT_BRIEF, ...tools.map(({ description, inputSchema }) => description + JSON.stringify(inputSchema))].join('\n');
   const mentioned = new Set(texts.match(/\b(?:v[12][A-Z]|list_|get_|capture_)\w+/g));
-  assert.ok(mentioned.has('v2GetEventsByDate'));
+  assert.ok(mentioned.has('v2GetEventsByDate') && mentioned.has('v1GetOpenersBySportAndDate'));
   assert.deepEqual([...mentioned].filter((name) => !TOOL_NAMES.includes(name)), []);
   const [{ uri }] = (await client.listResources()).resources;
   const { contents } = await client.readResource({ uri });
