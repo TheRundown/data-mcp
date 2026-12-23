@@ -1223,7 +1223,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/openers/{date}",
       "summary": "Get opening lines for a sport and date",
-      "description": "Returns events with the earliest recorded price for each available line at each sportsbook. Opening snapshots are available whenever a price has been recorded, including before, during, or after an event.",
+      "description": "Returns events with the earliest recorded price for each available line at each sportsbook. Opening snapshots are available whenever a price has been recorded, including before, during, or after an event. Name the sportsbooks in `affiliate_ids`: a day of all sportsbooks can take too long or be too large to read.",
       "parameters": [
         {
           "name": "sportID",
@@ -1324,7 +1324,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/closing/{date}",
       "summary": "Get closing lines for a sport and date",
-      "description": "Returns events with the latest recorded price for each available line and sportsbook at or before each event's scheduled start time. Before an event starts, the snapshot is provisional. Period markets use the event start time as their closing cutoff.\n\nHistorical-data access and the event-date lookback depend on your plan. Omit `hide_closed` or use `false` to include currently closed prices in completed-event snapshots. Events can be returned without prices when no recorded lines match the filters. Use market history for price changes over time; see the [Historical Odds guide](/guides/historical-odds).\n",
+      "description": "Returns events with the latest recorded price for each available line and sportsbook at or before each event's scheduled start time. Before an event starts, the snapshot is provisional. Period markets use the event start time as their closing cutoff. Name the sportsbooks in `affiliate_ids`: a day of all sportsbooks can take too long or be too large to read.\n\nHistorical-data access and the event-date lookback depend on your plan. Omit `hide_closed` or use `false` to include currently closed prices in completed-event snapshots. Events can be returned without prices when no recorded lines match the filters. Use market history for price changes over time; see the [Historical Odds guide](/guides/historical-odds).\n",
       "parameters": [
         {
           "name": "sportID",

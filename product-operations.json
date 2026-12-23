@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "839058e16398d7d03d62ad8105c0e4f978d22e41193223fb3b9e36c9a2f38644",
+  "source_sha256": "d07396387cc92edcd070ca2079a24e6c1f39d917a1e77a438d8954eb1ea75bb5",
   "fixed_origin": "https://therundown.io",
   "affiliate_exclusions": [
     27
@@ -1913,7 +1913,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/openers/{date}",
       "title": "Get opening lines for a sport and date",
-      "description": "Get opening lines for a sport and date Returns events with the earliest recorded price for each available line at each sportsbook. Opening snapshots are available whenever a price has been recorded, including before, during, or after an event. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get opening lines for a sport and date Returns events with the earliest recorded price for each available line at each sportsbook. Opening snapshots are available whenever a price has been recorded, including before, during, or after an event. Name the sportsbooks in `affiliate_ids`: a day of all sportsbooks can take too long or be too large to read. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
@@ -2064,7 +2064,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/closing/{date}",
       "title": "Get closing lines for a sport and date",
-      "description": "Get closing lines for a sport and date Returns events with the latest recorded price for each available line and sportsbook at or before each event's scheduled start time. Before an event starts, the snapshot is provisional. Period markets use the event start time as their closing cutoff.\n\nHistorical-data access and the event-date lookback depend on your plan. Omit `hide_closed` or use `false` to include currently closed prices in completed-event snapshots. Events can be returned without prices when no recorded lines match the filters. Use market history for price changes over time; see the [Historical Odds guide](/guides/historical-odds).\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
+      "description": "Get closing lines for a sport and date Returns events with the latest recorded price for each available line and sportsbook at or before each event's scheduled start time. Before an event starts, the snapshot is provisional. Period markets use the event start time as their closing cutoff. Name the sportsbooks in `affiliate_ids`: a day of all sportsbooks can take too long or be too large to read.\n\nHistorical-data access and the event-date lookback depend on your plan. Omit `hide_closed` or use `false` to include currently closed prices in completed-event snapshots. Events can be returned without prices when no recorded lines match the filters. Use market history for price changes over time; see the [Historical Odds guide](/guides/historical-odds).\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "sportID",
