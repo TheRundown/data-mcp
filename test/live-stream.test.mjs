@@ -60,7 +60,7 @@ test('every endpoint takes only its own bounded and scoped input', () => {
   const hedge = { ...book, sources: ['sportsbook'], min_percent: 1, include_live: true, include_links: true };
   for (const [endpoint, accepted, hedgeOnly, refused] of [
     ['v1', [filters({ event_ids, sport_ids: [0], affiliate_ids: [0], date: '2026-10-03' })], [], [
-      filters({ sport_ids: [4], affiliate_ids: [19] }), filters({ event_ids }), filters({ ...book, affiliate_ids: [27] }),
+      filters({ sport_ids: [4], affiliate_ids: [19] }), filters({ event_ids }),
       filters({ ...book, date: '2026-02-30' }),
     ]],
     ['v2_markets', [
@@ -68,7 +68,7 @@ test('every endpoint takes only its own bounded and scoped input', () => {
     ], [], [
       ...[{ url: 'https://other.example' }, { api_key: apiKey }, { duration_ms: 5001 }, { duration_ms: 0 }, { max_frames: 51 },
         { max_frames: 0 }].map((rest) => ({ ...filters(prices), ...rest })),
-      ...[{ extra: 1 }, { event_ids: undefined }, { market_ids: undefined }, { affiliate_ids: undefined }, { affiliate_ids: [27] },
+      ...[{ extra: 1 }, { event_ids: undefined }, { market_ids: undefined }, { affiliate_ids: undefined },
         { affiliate_ids: [0] }, { event_ids: ['../x'] }].map((change) => filters({ ...prices, ...change })),
     ]],
     ['v2_hedge', [], [filters(hedge)], [
@@ -202,35 +202,18 @@ test('whatever is missing is named', async (t) => {
   assert.deepEqual([closed.gaps, closed.stop_reason], [['upstream_closed'], 'upstream_closed']);
 });
 
-test('a snapshot keeps an event that the retired affiliate has too, without its ID there', async (t) => {
-  const event = (affiliate_source_ids) => ({ type: 'snapshot', id: 'p', data: { events: [{ event_id: 'evt-1', affiliate_source_ids }] } });
-  const result = await multiplex(t, { id: 'p', channel: 'scores', params: { event_ids, snapshot: true } }, {
-    answer: () => [{ type: 'subscribed', id: 'p' }, event({ 19: 'a', 27: 'b', 23: 'c' }), { type: 'snapshot_complete', id: 'p' }],
-  });
-  assert.deepEqual(result.frames[1], event({ 19: 'a', 23: 'c' }));
-  assert.deepEqual([result.frames.length, result.filtered_frames, result.gaps, result.incomplete], [3, 0, [], false]);
-});
-
-test('frames with the retired affiliate are left out, and the others lose the key and private fields', async (t) => {
-  const retired = [
-    ...['prices', 'lines', 'line_periods', 'affiliates', 'sportsbooks', 'affiliateSourceIds', 'affiliate_deep_links',
-      'affiliate_deep_link_types'].map((name) => ({ data: { nested: { [name]: { 19: {}, 27: {} } } } })),
-    { affiliate_source_ids: { '027': 'a' } }, { affiliate_source_ids: { 27: 'a' }, prices: { 27: {} } },
-    { data: { bets: [{ affiliate_id: 19 }, { affiliate_id: 27 }] } }, { sportsbook_id: '27' }, { affiliate: { id: 27 } },
-    { affiliates: [{ id: 27 }] }, { affiliate_ids: [19, 27] }, { best_affiliate_home: { id: 27 } },
-  ];
-  const kept = { id: 27, affiliate_ids: [19], prices: { 19: {} }, data: { source_id: 'player', affiliate_id: 19, new_field: { 27: 1 } } };
-  const result = await capture(t, { first: [...retired, { ...kept, [apiKey]: [`a ${apiKey}`], api_key: 'private' }] });
+test('frames lose the key and private fields, and keep the rest', async (t) => {
+  const kept = { affiliate_ids: [19, 27], prices: { 27: {} }, data: { source_id: 'player', affiliate_source_ids: { 27: 'a' }, bets: [{ affiliate_id: 27 }] } };
+  const result = await capture(t, { first: [{ ...kept, [apiKey]: [`a ${apiKey}`], api_key: 'private' }] });
   assert.deepEqual(result.frames, [{ ...kept, '[redacted]': ['a [redacted]'] }]);
-  assert.deepEqual([result.filtered_frames, result.received_frames], [retired.length, retired.length + 1]);
-  assert.deepEqual(result.gaps, ['blocked_affiliate_filtered']);
+  assert.deepEqual(result.gaps, []);
 });
 
 test('a capture ends at its frame or byte limit', async (t) => {
   let closed;
   const text = 'a'.repeat(140_000);
   for (const [max_frames, frames, kept, gaps] of [
-    [2, [{ affiliate_id: 27 }, { type: 'a' }, { type: 'b' }], [{ type: 'a' }], ['blocked_affiliate_filtered', 'frame_limit']],
+    [2, [{ type: 'a' }, { type: 'b' }, { type: 'c' }], [{ type: 'a' }, { type: 'b' }], ['frame_limit']],
     [50, [{ text }, { text }], [{ text }], ['byte_limit']],
   ]) {
     const connected = (peer) => { closed = once(peer, 'close'); };

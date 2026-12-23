@@ -30,7 +30,6 @@ function schemaPolicy(input, name, location) {
     if (name === 'year' || name === 'season_year') Object.assign(schema, { minimum: 1900, maximum: 2200 });
     if (name === 'limit') schema.maximum = Math.min(schema.maximum, 5000);
     if (['limit', 'all_limit', 'sample_limit', 'min_peers', 'window_minutes'].includes(name)) schema.minimum = Math.max(schema.minimum, 1);
-    if (name === 'affiliate_id') schema.excludedValues = [27];
   } else if (schema.type === 'string') {
     if (name === 'date') schema.format = 'date';
     schema.maxLength ??= name === 'cursor' ? 4096 : name === 'line' || name === 'min_percent' ? 32 : 256;
@@ -46,7 +45,7 @@ function schemaPolicy(input, name, location) {
                      maxItems: name === 'market_ids' || name === 'stats_ids' ? 12 : name === 'affiliate_ids' ? 10 : name === 'player_ids' ? 6 : 50,
                      minimum: name === 'affiliate_ids' || name === 'participant_ids' ? 0 : 1,
                      maximum: name === 'market_line_price_ids' ? Number.MAX_SAFE_INTEGER : 2147483647,
-                     unique: true, excludedValues: name === 'affiliate_ids' ? [27] : [] };
+                     unique: true };
     }
     if (name === 'event_id' || name === 'last_event_uuid') Object.assign(schema, { maxLength: 80, minLength: 1, pattern: identifier });
     if (name === 'min_percent' || name === 'line') schema.pattern = '^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$';
@@ -79,7 +78,7 @@ const operations = source.operations.map((operation) => {
            path: operation.path, title: operation.summary,
            description: [operation.summary, operation.description,
              'Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result.',
-             'One bounded request, no background polling or automatic retry. Affiliate 27 is excluded. No wagers, account changes or guarantee of returns.',
+             'One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.',
              operation.method === 'POST' ? 'POST computes same-book prices from existing public prices; it does not submit a bet.' : ''].filter(Boolean).join(' '),
            parameters, body: body ? schemaPolicy(body, 'body', 'body') : null,
            body_required: operation.request_body?.required === true,
@@ -92,7 +91,7 @@ const operations = source.operations.map((operation) => {
 });
 if (new Set(operations.map((operation) => operation.id)).size !== operations.length) throw new Error('Duplicate operation ID');
 const catalog = { schema_version: 1, source_sha256: createHash('sha256').update(raw).digest('hex'),
-  fixed_origin: 'https://therundown.io', affiliate_exclusions: [27],
+  fixed_origin: 'https://therundown.io',
   policy_notes: ['Strict caller path/query/body only; no caller URL, method, header or credentials.',
     'Declared public limits retained; missing scalar/string/list limits receive explicit bounded MCP policies.',
     'Market/stat list max12, affiliate list max10, player list max6, other ID lists max50; nonnumeric event IDs remain bounded strings.',

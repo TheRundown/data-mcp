@@ -18,8 +18,8 @@ To run it locally over stdio, clone this repository, run `npm ci --ignore-script
 Node.js 22 or later, and start `node server.mjs`. The hosted Streamable HTTP endpoint at
 https://mcp.therundown.io/mcp needs no install.
 
-Both have the same 87 read-only tools. COVERAGE.md lists them. Retired affiliate 27 is
-excluded. Use returned source URLs, timestamps, usage headers, and price update times. Do not invent IDs, odds, freshness, coverage, billing, or hosted availability.
+Both have the same 87 read-only tools. COVERAGE.md lists them.
+Use returned source URLs, timestamps, usage headers, and price update times. Do not invent IDs, odds, freshness, coverage, billing, or hosted availability.
 Preserve participant, period, per-affiliate is_main_line, source_id, and
 affiliate_source_ids fields returned by the public Product API. Prematch market
 IDs 1/2/3 are distinct from live variants 41/42/43; request live variants

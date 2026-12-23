@@ -13,8 +13,7 @@ function validCSV(value, rule) {
     if (rule.type === 'event_id') return /^[A-Za-z0-9-]{1,80}$/.test(entry);
     if (!/^(?:0|[1-9][0-9]*)$/.test(entry)) return false;
     const number = Number(entry);
-    return Number.isSafeInteger(number) && number >= rule.minimum && number <= rule.maximum
-      && !rule.excludedValues?.includes(number);
+    return Number.isSafeInteger(number) && number >= rule.minimum && number <= rule.maximum;
   });
 }
 
@@ -59,10 +58,8 @@ function compile(schema, description) {
     const choices = schema.type === 'string' ? z.enum(schema.enum) : z.union(schema.enum.map((value) => z.literal(value)));
     result = choices.and(result);
   }
-  if (schema.excludedValues) result = result.refine((value) => !schema.excludedValues.includes(value), 'Value is excluded');
   const restrictions = [];
-  if (schema.csv) restrictions.push(`Comma-separated ${schema.csv.type === 'integer' ? 'integer' : 'event'} IDs; maximum ${schema.csv.maxItems}, unique, no spaces or encoded aliases.${schema.csv.excludedValues?.length ? ' Affiliate 27 is excluded.' : ''}${schema.csv.zeroSentinelOnly ? ' Scores-only 0 must stand alone.' : ''}`);
-  if (schema.excludedValues?.length) restrictions.push(`Excluded values: ${schema.excludedValues.join(', ')}.`);
+  if (schema.csv) restrictions.push(`Comma-separated ${schema.csv.type === 'integer' ? 'integer' : 'event'} IDs; maximum ${schema.csv.maxItems}, unique, no spaces or encoded aliases.${schema.csv.zeroSentinelOnly ? ' Scores-only 0 must stand alone.' : ''}`);
   if (schema.format === 'date' || schema.format === 'date-time') result = result.meta({ format: schema.format });
   const text = [description, ...restrictions].filter(Boolean).join(' ');
   if (text) result = result.describe(text);
