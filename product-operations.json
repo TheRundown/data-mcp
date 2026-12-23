@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "a40571df70128c9efe81a8e10958a4711183972dd97e0b906db062e440505a5d",
+  "source_sha256": "5e0e993b232f6b56d75e42be6428487751129f8fcb3ee538d83a88c071a8175e",
   "fixed_origin": "https://therundown.io",
   "policy_notes": [
     "Strict caller path/query/body only; no caller URL, method, header or credentials.",
@@ -6668,7 +6668,7 @@
       "method": "GET",
       "path": "/api/v1/lines/{id}/moneyline",
       "title": "Get moneyline price history for a line",
-      "description": "Get moneyline price history for a line Returns recorded moneyline price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
+      "description": "Get moneyline price history for a line Returns recorded moneyline price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Your plan's history window applies, by the day of the game: a line of an older game answers 403. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
@@ -6741,7 +6741,7 @@
       "method": "GET",
       "path": "/api/v1/lines/{id}/total",
       "title": "Get total (over/under) price history for a line",
-      "description": "Get total (over/under) price history for a line Returns recorded over/under total price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
+      "description": "Get total (over/under) price history for a line Returns recorded over/under total price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Your plan's history window applies, by the day of the game: a line of an older game answers 403. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
@@ -6814,7 +6814,7 @@
       "method": "GET",
       "path": "/api/v1/lines/{id}/team_total",
       "title": "Get team totals for a line",
-      "description": "Get team totals for a line Returns team-total price data for one sportsbook line, with period team totals when requested. For full in-play team-total history, use v2GetMarketHistoryByEvent with market_ids=96. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
+      "description": "Get team totals for a line Returns team-total price data for one sportsbook line, with period team totals when requested. For full in-play team-total history, use v2GetMarketHistoryByEvent with market_ids=96. Your plan's history window applies, by the day of the game: a line of an older game answers 403. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
@@ -6865,7 +6865,7 @@
       "method": "GET",
       "path": "/api/v1/lines/{id}/spread",
       "title": "Get spread price history for a line",
-      "description": "Get spread price history for a line Returns recorded spread and handicap price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
+      "description": "Get spread price history for a line Returns recorded spread and handicap price changes for one sportsbook line, newest first. Without `include`, the answer holds full-game pregame history. Each page has up to `limit` rows per period, 1,000 by default. While `meta.has_more` is `true`, older rows are left: send the same request again with `cursor` set to `meta.next_cursor`. A page can hold fewer rows than `limit` and still have more, so stop only when `has_more` is `false`. With `include=all_periods` every period can return up to `limit` rows, so keep `limit` at 1000 or less there: answers over 4 MiB fail. Your plan's history window applies, by the day of the game: a line of an older game answers 403. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "id",
