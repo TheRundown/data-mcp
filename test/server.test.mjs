@@ -69,7 +69,7 @@ const SETTLEMENT = { status: 'settled', settled_at: '2026-12-31T00:00:00Z', winn
 const META = { count: 1, total: 3, has_more: true, next_cursor: 'next' };
 const MARKET = { id: 41, name: 'Live Moneyline', description: 'Who wins', period_id: 1, live: true, live_variant_id: 1 };
 const USAGE = Object.fromEntries(['x-data-delay-seconds', 'x-websocket-access', 'x-tier', 'x-periods', 'x-live-odds-access',
-  'x-bookmakers', 'x-datapoints', 'x-datapoints-used', 'x-datapoints-remaining', 'x-datapoints-limit', 'x-datapoints-period',
+  'x-bookmakers', 'x-line-scope', 'x-datapoints', 'x-datapoints-used', 'x-datapoints-remaining', 'x-datapoints-limit', 'x-datapoints-period',
   'x-datapoints-reset', 'x-datapoints-monthly-remaining', 'x-datapoints-monthly-reset'].map((name, i) => [name, `${i}`]));
 
 test('the six curated tools send their filters, and answer with nothing but the promised fields and types', async (t) => {

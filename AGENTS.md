@@ -38,7 +38,7 @@ look only at open main lines of the `market_ids` you send. First halves and othe
 periods have market IDs of their own, which `list_markets` shows. Prematch prices
 close when a game starts; `v2GetEventByID` with `line_scope=main` and
 `include_live=false` returns the last ones. A plan can leave
-out periods, props, live odds and books without an error; `usage` shows it. Futures access
+out periods, props, live odds, books and alternate lines without an error; `usage` shows it. Futures access
 is an Ultra+ capability, and WebSocket delivery is available only on an eligible
 Ultra plan or higher. Do not promise either capability from a catalog response.
 
