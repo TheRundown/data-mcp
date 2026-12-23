@@ -263,7 +263,7 @@ test('an API error tells the status, the limits and what is missing, and nothing
     [403, {}, { error: 'toString', plan: 'enterprise' }, /denied/, {}],
     [403, {}, { error: 'private'.repeat(20_000) }, /denied/, {}],
     [403, {}, undefined, /denied/, {}],
-    [404, {}, { error: futures }, /Rediscover the event ID/, {}],
+    [404, {}, { error: futures }, /nothing for this ID\. .* no data of this kind/, {}],
     [409, {}, {}, /Load a new snapshot/, {}],
     [429, { 'Retry-After': '30', 'X-Tier': 'Free', 'X-Datapoints-Remaining': '45', 'X-Datapoints-Monthly-Remaining': '0' },
       { error: 'Monthly data point limit reached' }, /Respect retry_after/,

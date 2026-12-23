@@ -303,7 +303,7 @@ async function publicError(response, usage) {
   let message = {
     401: 'The API key was rejected. Check the key configured for this MCP connection.',
     403: 'The API denied this request. Check key entitlements and access.',
-    404: 'No matching API resource was found. Rediscover the event ID.',
+    404: 'The API has nothing for this ID. Look the ID up again. If it is right, there is no data of this kind for it, for example no total for this line.',
     409: 'The set of available sportsbooks changed. Load a new snapshot and continue with its cursor and token.',
     429: 'API usage or rate limit reached. Respect retry_after; do not automatically retry.',
   }[response.status] ?? 'The API request failed.';
