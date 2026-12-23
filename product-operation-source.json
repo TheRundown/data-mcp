@@ -683,7 +683,7 @@
       "method": "GET",
       "path": "/api/v2/sports/events/{date}",
       "summary": "Get events across sports for a date",
-      "description": "Returns every game of the named sports on one date, with scores, teams and prices. Name the markets and books you need with market_ids and affiliate_ids, and send main_line=true unless you need alternate lines: without them a busy day can be many megabytes. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Spreads and totals are missing this way before September 8, 2026, and for many Caesars (35) games since early December 2026: read them from v1GetClosingBySportAndDate. Moneylines are missing before May 19, 2026: read them from v2GetClosingBySportAndDate, which starts in February 2026. Both need a plan whose history reaches back that far. To list games without prices, call list_events.",
+      "description": "Returns every game of the named sports on one date, with scores, teams and prices. Name the markets and books you need with market_ids and affiliate_ids, and send main_line=true unless you need alternate lines: without them a busy day can be many megabytes. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Spreads and totals are missing this way before September 8, 2026, and for many Caesars (35) games in December 2026: read them from v1GetClosingBySportAndDate. Moneylines are missing before May 19, 2026: read them from v2GetClosingBySportAndDate, which starts in February 2026. Both need a plan whose history reaches back that far. To list games without prices, call list_events.",
       "parameters": [
         {
           "name": "date",
@@ -801,7 +801,7 @@
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/events/{date}",
       "summary": "Get events with markets for a sport and date",
-      "description": "Returns events with full market/odds data for the specified sport and date. This is the primary endpoint for building odds screens. For several sports on one date, make one v2GetEventsByDate call with market_ids, affiliate_ids and main_line=true, not one call per sport.\n\n`main_line=true` also excludes closed prices while selecting main lines. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Spreads and totals are missing this way before September 8, 2026, and for many Caesars (35) games since early December 2026: read them from v1GetClosingBySportAndDate. Moneylines are missing before May 19, 2026: read them from v2GetClosingBySportAndDate, which starts in February 2026. Both need a plan whose history reaches back that far.\n\nFor known zero-delay access, this response's positive whole-integer `meta.delta_last_id` can bootstrap `/api/v2/markets/delta` only when this response explicitly reports `X-Data-Delay-Seconds: 0`. If that header is positive, absent, or invalid, use scoped snapshots instead; do not start market-delta polling with `0`.\n",
+      "description": "Returns events with full market/odds data for the specified sport and date. This is the primary endpoint for building odds screens. For several sports on one date, make one v2GetEventsByDate call with market_ids, affiliate_ids and main_line=true, not one call per sport.\n\n`main_line=true` also excludes closed prices while selecting main lines. For a day whose games have started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market, with `closed_at`. Spreads and totals are missing this way before September 8, 2026, and for many Caesars (35) games in December 2026: read them from v1GetClosingBySportAndDate. Moneylines are missing before May 19, 2026: read them from v2GetClosingBySportAndDate, which starts in February 2026. Both need a plan whose history reaches back that far.\n\nFor known zero-delay access, this response's positive whole-integer `meta.delta_last_id` can bootstrap `/api/v2/markets/delta` only when this response explicitly reports `X-Data-Delay-Seconds: 0`. If that header is positive, absent, or invalid, use scoped snapshots instead; do not start market-delta polling with `0`.\n",
       "parameters": [
         {
           "name": "sportID",
@@ -1381,7 +1381,7 @@
             ],
             "default": "false"
           },
-          "description": "Only return main lines. On this route, these are the last main lines before the sportsbook closed the market. For games before September 8, 2026, and for many Caesars (35) games since early December 2026, spreads and totals are missing or alternates: use v1GetClosingBySportAndDate for them."
+          "description": "Only return main lines. On this route, these are the last main lines before the sportsbook closed the market. For games before September 8, 2026, and for many Caesars (35) games in December 2026, spreads and totals are missing or alternates: use v1GetClosingBySportAndDate for them."
         },
         {
           "name": "event_status",
@@ -1902,7 +1902,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}",
       "summary": "Get a single event with markets",
-      "description": "`main_line=true` also excludes closed prices while selecting main lines.\n\nPre-match prices close when a game starts. For a game that has started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market. `closed_at` is that moment, which can be minutes after the scheduled start. If one side has several prices from a sportsbook, the latest `closed_at` is the last one. Spreads and totals are missing this way before September 8, 2026, and for many Caesars (35) games since early December 2026: read them from v1GetClosingBySportAndDate. Moneylines are missing before May 19, 2026: read them from v2GetEventClosing, which starts in February 2026. Both need a plan whose history reaches back that far.",
+      "description": "`main_line=true` also excludes closed prices while selecting main lines.\n\nPre-match prices close when a game starts. For a game that has started, send `line_scope=main` and `include_live=false` instead of `main_line=true`: it returns the main line that each sportsbook had when it closed the market. `closed_at` is that moment, which can be minutes after the scheduled start. If one side has several prices from a sportsbook, the latest `closed_at` is the last one. Spreads and totals are missing this way before September 8, 2026, and for many Caesars (35) games in December 2026: read them from v1GetClosingBySportAndDate. Moneylines are missing before May 19, 2026: read them from v2GetEventClosing, which starts in February 2026. Both need a plan whose history reaches back that far.",
       "parameters": [
         {
           "name": "eventID",
@@ -2122,7 +2122,7 @@
             ],
             "default": "false"
           },
-          "description": "Only return main lines. On this route, these are the last main lines before the sportsbook closed the market. For games before September 8, 2026, and for many Caesars (35) games since early December 2026, spreads and totals are missing or alternates: use v1GetClosingBySportAndDate for them."
+          "description": "Only return main lines. On this route, these are the last main lines before the sportsbook closed the market. For games before September 8, 2026, and for many Caesars (35) games in December 2026, spreads and totals are missing or alternates: use v1GetClosingBySportAndDate for them."
         },
         {
           "name": "hide_closed",
@@ -5345,7 +5345,7 @@
       "method": "GET",
       "path": "/api/v1/sports/{sportID}/closing/{date}",
       "summary": "Get closing lines for a sport and date",
-      "description": "Returns the games of one day with the last pre-match moneyline, spread and total of each sportsbook. Use it for moneylines before February 2026, for spreads and totals before September 8, 2026, and for spreads and totals of Caesars (35) since early December 2026. For all other closing lines, use v2GetClosingBySportAndDate with `main_line=true`: it has the price at the scheduled start, in a smaller answer. Some lines here were recorded during the game, most of them from April 2025 to June 2026. If `date_updated` is more than 15 minutes after the start (`event_date`), read the line's history (v1GetSpreads, v1GetTotals, v1GetMoneylines, with `limit=100`) and take the newest row at or before the start. If the page has none and `meta.has_more` is true, go on with `cursor`. Name the sportsbooks in `affiliate_ids`: a whole day can be too large to read. `conference_id` or `division_id` narrows it. `0.0001` means no price. On older days, some sportsbooks have none.",
+      "description": "Returns the games of one day with the last pre-match moneyline, spread and total of each sportsbook. Use it for moneylines before February 2026, for spreads and totals before September 8, 2026, and for spreads and totals of Caesars (35) in December 2026. For all other closing lines, use v2GetClosingBySportAndDate with `main_line=true`: it has the price at the scheduled start, in a smaller answer. Some lines here were recorded during the game, most of them from April 2025 to June 2026. If `date_updated` is more than 15 minutes after the start (`event_date`), read the line's history (v1GetSpreads, v1GetTotals, v1GetMoneylines, with `limit=100`) and take the newest row at or before the start. If the page has none and `meta.has_more` is true, go on with `cursor`. Name the sportsbooks in `affiliate_ids`: a whole day can be too large to read. `conference_id` or `division_id` narrows it. `0.0001` means no price. On older days, some sportsbooks have none.",
       "parameters": [
         {
           "name": "sportID",
