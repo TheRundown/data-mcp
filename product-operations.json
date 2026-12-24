@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "5e0e993b232f6b56d75e42be6428487751129f8fcb3ee538d83a88c071a8175e",
+  "source_sha256": "9419b0681b425411ba9b171eab6bdea85ab6a58ffe5f9e04ff4386a7e8be4b0d",
   "fixed_origin": "https://therundown.io",
   "policy_notes": [
     "Strict caller path/query/body only; no caller URL, method, header or credentials.",
@@ -3745,10 +3745,9 @@
         {
           "name": "period_id",
           "in": "query",
-          "description": "Market period. Defaults to the full-game period.",
+          "description": "Market period. Leave it out for the full game: once a game is in progress and its pre-game market has no open prices, the answer then comes from the live market, and meta.warnings says so. Any value given here, also 0, asks for that period alone and gets no live prices.",
           "schema": {
             "type": "integer",
-            "default": 0,
             "minimum": 0,
             "maximum": 2147483647
           },
@@ -4463,10 +4462,9 @@
         {
           "name": "period_id",
           "in": "query",
-          "description": "Market period. Defaults to the full-game period.",
+          "description": "Market period. Leave it out for the full game: once a game is in progress and its pre-game market has no open prices, the answer then comes from the live market, and meta.warnings says so. Any value given here, also 0, asks for that period alone and gets no live prices.",
           "schema": {
             "type": "integer",
-            "default": 0,
             "minimum": 0,
             "maximum": 2147483647
           },

@@ -8,7 +8,8 @@
     "gateway_routes_sha256": "93e9cf640d39fd0577d2ed3e89d5dcbaefe12464f392ba2144b32913fe27443d",
     "later_updates": [
       "docs 38e43d4f (2026-12-15): affiliate_visibility_token on the four delta operations, cursor on v2GetMarketHistoryByEvent, and the text of these five operations",
-      "docs c18eb575 (2026-12-19): limit and cursor on v1GetMoneylines, v1GetSpreads and v1GetTotals, and the line ID text of these three and v1GetTeamTotals"
+      "docs c18eb575 (2026-12-19): limit and cursor on v1GetMoneylines, v1GetSpreads and v1GetTotals, and the line ID text of these three and v1GetTeamTotals",
+      "gateway e6e9f047 (2026-12-04), found 2026-12-24: period_id on v2GetBestOddsByEvent and v2GetBestOdds has no default; the gateway answers a game in progress from the live market only when the request carries no period_id"
     ]
   },
   "operations": [
@@ -2502,10 +2503,9 @@
         {
           "name": "period_id",
           "in": "query",
-          "description": "Market period. Defaults to the full-game period.",
+          "description": "Market period. Leave it out for the full game: once a game is in progress and its pre-game market has no open prices, the answer then comes from the live market, and meta.warnings says so. Any value given here, also 0, asks for that period alone and gets no live prices.",
           "schema": {
-            "type": "integer",
-            "default": 0
+            "type": "integer"
           }
         },
         {
@@ -3018,10 +3018,9 @@
         {
           "name": "period_id",
           "in": "query",
-          "description": "Market period. Defaults to the full-game period.",
+          "description": "Market period. Leave it out for the full game: once a game is in progress and its pre-game market has no open prices, the answer then comes from the live market, and meta.warnings says so. Any value given here, also 0, asks for that period alone and gets no live prices.",
           "schema": {
-            "type": "integer",
-            "default": 0
+            "type": "integer"
           }
         },
         {
