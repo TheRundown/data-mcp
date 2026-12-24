@@ -2481,7 +2481,7 @@
       "method": "GET",
       "path": "/api/v2/events/{event_id}/odds/best-line",
       "summary": "Get Best Available Line for an Event",
-      "description": "Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and `line` names the side, for example `Over 25.5`: take the first row of your side from `all`.",
+      "description": "Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and the `line` of each row in `all` names the side, for example `Over 25.5`: take the first row of your side. For every Over also send `side` `over`.",
       "parameters": [
         {
           "name": "event_id",
@@ -2996,7 +2996,7 @@
       "method": "GET",
       "path": "/api/v2/odds/best-line",
       "summary": "Get best available line using event_id query",
-      "description": "Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and `line` names the side, for example `Over 25.5`: take the first row of your side from `all`.",
+      "description": "Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and the `line` of each row in `all` names the side, for example `Over 25.5`: take the first row of your side. For every Over also send `side` `over`.",
       "parameters": [
         {
           "name": "event_id",

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "4792d718d907e1ac1c31a000a78d6b2abff1c535dcc0af9339a9903d9ec6f8dc",
+  "source_sha256": "6be2d2e97452b1ab52666bef727a2b3a51c44df610d066c3b1cdf76a084637f4",
   "fixed_origin": "https://therundown.io",
   "policy_notes": [
     "Strict caller path/query/body only; no caller URL, method, header or credentials.",
@@ -3717,7 +3717,7 @@
       "method": "GET",
       "path": "/api/v2/events/{event_id}/odds/best-line",
       "title": "Get Best Available Line for an Event",
-      "description": "Get Best Available Line for an Event Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and `line` names the side, for example `Over 25.5`: take the first row of your side from `all`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
+      "description": "Get Best Available Line for an Event Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and the `line` of each row in `all` names the side, for example `Over 25.5`: take the first row of your side. For every Over also send `side` `over`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "event_id",
@@ -4434,7 +4434,7 @@
       "method": "GET",
       "path": "/api/v2/odds/best-line",
       "title": "Get best available line using event_id query",
-      "description": "Get best available line using event_id query Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and `line` names the side, for example `Over 25.5`: take the first row of your side from `all`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
+      "description": "Get best available line using event_id query Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and the `line` of each row in `all` names the side, for example `Over 25.5`: take the first row of your side. For every Over also send `side` `over`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "event_id",
