@@ -38,8 +38,9 @@ of their own, which list_markets shows. Prematch prices close when a game starts
 for the last ones call v2GetEventByID with line_scope main and include_live false.
 A price that carries closed_at is closed and keeps its last price (delta tools, live
 stream, events read without main_line): never quote it as available. For the best
-line of a game in progress send no period_id: the answer then comes from the live
-market, and meta.warnings says so.
+line of one game call v2GetBestOddsByEvent with a participant_id, or best can be the
+other side. For a game in progress send no period_id: the answer then comes from the
+live market, and meta.warnings says so.
 A plan can leave out periods, props, live
 odds, books and alternate lines without an error: usage then shows x-periods:
 fullgame (moneyline, spread and total of the full game only), x-live-odds-access:

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "9419b0681b425411ba9b171eab6bdea85ab6a58ffe5f9e04ff4386a7e8be4b0d",
+  "source_sha256": "6be2d2e97452b1ab52666bef727a2b3a51c44df610d066c3b1cdf76a084637f4",
   "fixed_origin": "https://therundown.io",
   "policy_notes": [
     "Strict caller path/query/body only; no caller URL, method, header or credentials.",
@@ -335,7 +335,7 @@
       "method": "GET",
       "path": "/api/v2/markets/delta",
       "title": "Get market price changes since a given ID",
-      "description": "Get market price changes since a given ID Returns market line price changes (new, updated, closed) since the specified `last_id`. Use for efficient polling.\n\n**Bootstrap flow:** On known zero-delay access, call `GET /api/v2/sports/{sportID}/events/{date}` with the snapshot scope you need. Use its positive whole-integer `meta.delta_last_id` only when that response explicitly reports `X-Data-Delay-Seconds: 0`, then pass it as `last_id`. If the header is positive, absent, or invalid, keep using scoped snapshots; do not substitute `0`.\n\n**Cursor age:** The endpoint does not reject a cursor for its age. An older `last_id` pages forward through the changes after it; keep polling while `meta.has_more` is `true`, continuing from each response's `meta.delta_last_id`. A `400` means a missing or malformed parameter, so fix the request instead of re-bootstrapping. If you lose your cursor, take at most one fresh scoped snapshot and resume only when it meets the same zero-delay and valid-cursor conditions. Do not loop bootstrap requests.\n\n**Visibility token:** Send the snapshot's `meta.affiliate_visibility_token` as `affiliate_visibility_token` on every poll. A `409` means the token is out of date: load a new snapshot and continue with its cursor and token.\n\n**Core live markets:** Event snapshots expand `market_ids=1,2,3` to include in-play IDs. This delta endpoint filters IDs literally, so poll `1,2,3,41,42,43` to receive full-game core updates before and during play. Returned rows retain their actual market IDs.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
+      "description": "Get market price changes since a given ID Returns the price changes that were saved after `last_id`, oldest first. In a row with `change_type` `liquidity` only the size of the price changed.\n\n**How to begin:** Load your games with v2GetEventsBySportAndDate and send its `meta.delta_last_id` as your first `last_id`. This works only without a data delay: `usage` of that answer must show `x-data-delay-seconds` 0. If it is missing or has another value, keep loading the list of games instead. Never begin with `0`.\n\n**A `last_id` never gets too old.** You get the changes after it, page by page. While `meta.has_more` is `true`, ask again with the `meta.delta_last_id` of the last answer, even if that answer was empty. A `400` means that a parameter is missing or wrong: correct the request, do not begin again. If you lose your `last_id`, load your games once more and continue from there.\n\n**Visibility token:** Send the `meta.affiliate_visibility_token` of the list of games as `affiliate_visibility_token` with every request. A `409` means that the token is out of date: load the games again and continue with the new `delta_last_id` and token.\n\n**Closed lines:** A row with `closed_at` closes the line. Only a row with `change_type` `reopen` opens it again. Skip other rows for a closed line, because a price change from just before the close can arrive after it.\n\n**Markets during a game:** A list of games with `market_ids` `1,2,3` also returns the in-play markets. This tool does not add them, so send `1,2,3,41,42,43` for the full game before and during play. Each row has the ID of its own market, for example `41` for the moneyline in play.\n\nEach returned change costs one data point, so an empty answer costs nothing. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "last_id",
@@ -347,7 +347,7 @@
             "minimum": 1,
             "maximum": 9007199254740991
           },
-          "description": "Return changes with ID greater than this value. On known zero-delay access, obtain a positive whole-integer initial cursor from `meta.delta_last_id` in a scoped v2 events snapshot that explicitly reports `X-Data-Delay-Seconds: 0`. Older cursors are not rejected for age; keep polling while `meta.has_more` is `true`. Do not use `0` as a fallback."
+          "description": "You get the changes after this ID. To begin, take `meta.delta_last_id` from v2GetEventsBySportAndDate, if `usage` shows `x-data-delay-seconds` 0. After that, always send the one from the last answer. An ID never gets too old. Do not begin with `0`."
         },
         {
           "name": "affiliate_visibility_token",
@@ -2327,7 +2327,7 @@
         {
           "name": "side",
           "in": "query",
-          "description": "Use over or under to rank total-style markets by bettor-favorable line before price.",
+          "description": "Only sorts the lines of a total, it does not choose Over or Under: `over` puts the lowest line first, which is best for an Over, `under` or no value the highest.",
           "schema": {
             "type": "string",
             "enum": [
@@ -3717,7 +3717,7 @@
       "method": "GET",
       "path": "/api/v2/events/{event_id}/odds/best-line",
       "title": "Get Best Available Line for an Event",
-      "description": "Get Best Available Line for an Event Returns the best currently open sportsbook price for one event market,\nplus the ranked matching prices. This endpoint is event-scoped, so no\ndate parameter is required.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
+      "description": "Get Best Available Line for an Event Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and the `line` of each row in `all` names the side, for example `Over 25.5`: take the first row of your side. For every Over also send `side` `over`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "event_id",
@@ -3756,7 +3756,7 @@
         {
           "name": "participant_id",
           "in": "query",
-          "description": "Participant to price.",
+          "description": "The team, the player, or Over or Under of a game total. get_main_lines returns it as participant.id.",
           "schema": {
             "type": "integer",
             "minimum": 0,
@@ -3790,7 +3790,7 @@
         {
           "name": "side",
           "in": "query",
-          "description": "Use over or under to rank total-style markets by bettor-favorable line before price.",
+          "description": "Only sorts the lines of a total, it does not choose Over or Under: `over` puts the lowest line first, which is best for an Over, `under` or no value the highest.",
           "schema": {
             "type": "string",
             "enum": [
@@ -4434,7 +4434,7 @@
       "method": "GET",
       "path": "/api/v2/odds/best-line",
       "title": "Get best available line using event_id query",
-      "description": "Get best available line using event_id query Returns the best currently open sportsbook price for one event market,\nplus the ranked matching prices. This endpoint is event-scoped, so no\ndate parameter is required.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
+      "description": "Get best available line using event_id query Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and the `line` of each row in `all` names the side, for example `Over 25.5`: take the first row of your side. For every Over also send `side` `over`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "event_id",
@@ -4473,7 +4473,7 @@
         {
           "name": "participant_id",
           "in": "query",
-          "description": "Participant to price.",
+          "description": "The team, the player, or Over or Under of a game total. get_main_lines returns it as participant.id.",
           "schema": {
             "type": "integer",
             "minimum": 0,
@@ -4507,7 +4507,7 @@
         {
           "name": "side",
           "in": "query",
-          "description": "Use over or under to rank total-style markets by bettor-favorable line before price.",
+          "description": "Only sorts the lines of a total, it does not choose Over or Under: `over` puts the lowest line first, which is best for an Over, `under` or no value the highest.",
           "schema": {
             "type": "string",
             "enum": [
@@ -6056,7 +6056,7 @@
       "method": "POST",
       "path": "/api/v2/odds/parlay-book",
       "title": "Find Best Same-Book Parlay Price",
-      "description": "Find Best Same-Book Parlay Price Returns sportsbooks that currently have every requested leg open, ranked\nby the combined same-book price. The response does not guarantee that a\nsportsbook will accept the exact betslip combination.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns. POST computes same-book prices from existing public prices; it does not submit a bet.",
+      "description": "Find Best Same-Book Parlay Price Returns the sportsbooks that have every leg open, ranked by the combined price. Send `participant_id` with every leg, or a leg can be priced for the other side. In a player prop or a team total check the `line` of the leg in the answer: it names the side, for example `Over 25.5`. A sportsbook may not accept the combination. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns. POST computes same-book prices from existing public prices; it does not submit a bet.",
       "parameters": [],
       "body": {
         "type": "object",
@@ -6093,6 +6093,7 @@
                 },
                 "participant_id": {
                   "type": "integer",
+                  "description": "The team, the player, or Over or Under of a game total. get_main_lines returns it as participant.id. Without it each sportsbook is priced for the side that ranks best there, on a moneyline usually the underdog.",
                   "minimum": 0,
                   "maximum": 2147483647
                 },
@@ -6109,7 +6110,7 @@
                 },
                 "side": {
                   "type": "string",
-                  "description": "Use over or under for total-style markets.",
+                  "description": "Only sorts the lines of a total, it does not choose Over or Under: `over` puts the lowest line first, which is best for an Over, `under` or no value the highest.",
                   "enum": [
                     "over",
                     "under"
@@ -6170,7 +6171,7 @@
       "method": "POST",
       "path": "/api/v2/parlays/best-book",
       "title": "Find Best Same-Book Parlay Price",
-      "description": "Find Best Same-Book Parlay Price Returns sportsbooks that currently have every requested leg open, ranked\nby the combined same-book price. The response does not guarantee that a\nsportsbook will accept the exact betslip combination.\n Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns. POST computes same-book prices from existing public prices; it does not submit a bet.",
+      "description": "Find Best Same-Book Parlay Price Returns the sportsbooks that have every leg open, ranked by the combined price. Send `participant_id` with every leg, or a leg can be priced for the other side. In a player prop or a team total check the `line` of the leg in the answer: it names the side, for example `Over 25.5`. A sportsbook may not accept the combination. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns. POST computes same-book prices from existing public prices; it does not submit a bet.",
       "parameters": [],
       "body": {
         "type": "object",
@@ -6207,6 +6208,7 @@
                 },
                 "participant_id": {
                   "type": "integer",
+                  "description": "The team, the player, or Over or Under of a game total. get_main_lines returns it as participant.id. Without it each sportsbook is priced for the side that ranks best there, on a moneyline usually the underdog.",
                   "minimum": 0,
                   "maximum": 2147483647
                 },
@@ -6223,7 +6225,7 @@
                 },
                 "side": {
                   "type": "string",
-                  "description": "Use over or under for total-style markets.",
+                  "description": "Only sorts the lines of a total, it does not choose Over or Under: `over` puts the lowest line first, which is best for an Over, `under` or no value the highest.",
                   "enum": [
                     "over",
                     "under"
