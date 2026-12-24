@@ -127,6 +127,15 @@ test('a parameter without a published default is sent only when asked', () => {
   // The gateway's OAuth list must allow a parameter before a connected account may send it.
   assert.deepEqual(buildProductRequest('v1GetSpreads', { path: { id: '1' } }).query, {});
   assert.deepEqual(buildProductRequest('v2GetEventByID', { path }).query, { market_ids: '1,2,3', main_line: 'false', hide_closed: 'false' });
+  // The gateway answers a game in progress from the live market only when the request carries no period_id, not even 0.
+  for (const [id, input] of [
+    ['v2GetBestOddsByEvent', { path: { event_id: 'evt-1' }, query: { market_id: 1 } }],
+    ['v2GetBestOdds', { query: { event_id: 'evt-1', market_id: 1 } }],
+  ]) {
+    assert.deepEqual(buildProductRequest(id, input).query, { ...input.query, include_alternates: false, limit: 25 }, id);
+    assert.equal(buildProductRequest(id, { ...input, query: { ...input.query, period_id: 0 } }).query.period_id, 0, id);
+    assert.equal('default' in inputSchema(id).query.properties.period_id, false, id);
+  }
 });
 
 test('the input schemas tell an agent the choices, defaults, formats and limits', () => {
