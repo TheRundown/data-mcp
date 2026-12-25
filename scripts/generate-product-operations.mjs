@@ -32,7 +32,7 @@ function schemaPolicy(input, name, location) {
     if (['limit', 'all_limit', 'sample_limit', 'min_peers', 'window_minutes'].includes(name)) schema.minimum = Math.max(schema.minimum, 1);
   } else if (schema.type === 'string') {
     if (name === 'date') schema.format = 'date';
-    schema.maxLength ??= name === 'cursor' ? 4096 : name === 'line' || name === 'min_percent' ? 32 : 256;
+    schema.maxLength ??= name === 'cursor' ? 4096 : name === 'min_percent' ? 32 : 256;
     if (location === 'path' && schema.format !== 'date') {
       schema.minLength ??= 1;
       schema.maxLength = Math.min(schema.maxLength, 80);
@@ -48,8 +48,8 @@ function schemaPolicy(input, name, location) {
                      unique: true };
     }
     if (name === 'event_id' || name === 'last_event_uuid') Object.assign(schema, { maxLength: 80, minLength: 1, pattern: identifier });
-    if (name === 'min_percent' || name === 'line') schema.pattern = '^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$';
-    if (name === 'cursor') schema.minLength = 1;
+    if (name === 'min_percent') schema.pattern = '^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$';
+    if (name === 'cursor' || name === 'line') schema.minLength = 1;
   }
   return schema;
 }

@@ -77,7 +77,7 @@ test('input outside the reviewed schema is refused', () => {
     ...['v2GetParlayBook', 'v2GetBestParlayBook'].map((name) => [name, {},
       price({ legs: [leg] }), price({ legs: Array(26).fill(leg) }), price({ headers: {} }), firstLeg({ key: 'hidden' }),
       ...['period_id', 'participant_id', 'participant_type', 'market_participant_id'].map((field) => firstLeg({ [field]: -1 })),
-      ...['NaN', 'Infinity', '1e10', '', '1;drop', '1.2.3'].map((line) => firstLeg({ line })),
+      firstLeg({ line: '' }), firstLeg({ line: -1.5 }),
       ...[[19, 19], [0]].map((affiliate_ids) => price({ affiliate_ids }))]),
   ]) {
     for (const input of inputs) assert.throws(() => buildProductRequest(id, input), { name: 'ZodError' }, `${id} ${JSON.stringify(input)}`);
@@ -114,7 +114,8 @@ test('permitted input is sent as given, with the published defaults', () => {
     ['v2GetHedgeOpportunities', {}, { type: '2ways', limit: 20 }],
     ['v2GetDislocationsBySportAndDate', { path: day },
       { venue_type: 'exchange', min_edge_bps: 50, min_liquidity_usd: 100, sort: 'edge', devig: 'power' }],
-    ...['0', '+1.5', '.5'].map((line) => (
+    ['v2GetBestOddsByEvent', { path: { event_id: 'evt-1' }, query: { market_id: 29, line: 'Over 25.5' } }],
+    ...['0', '+1.5', 'Yes'].map((line) => (
       ['v2GetParlayBook', { body: { legs: [{ ...leg, line }, leg], affiliate_ids: [19, 27], limit: 100 } }])),
   ]) {
     const { query, body } = buildProductRequest(id, input);

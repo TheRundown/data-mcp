@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "6be2d2e97452b1ab52666bef727a2b3a51c44df610d066c3b1cdf76a084637f4",
+  "source_sha256": "a6708e2d66bcf57c2bf86464394e328706e5c4458b467d6cf0f30ddbb7443ce1",
   "fixed_origin": "https://therundown.io",
   "policy_notes": [
     "Strict caller path/query/body only; no caller URL, method, header or credentials.",
@@ -2341,11 +2341,11 @@
         {
           "name": "line",
           "in": "query",
-          "description": "Exact line to match. Omit to rank main lines by bettor-favorable line, then price.",
+          "description": "Exact line to match, as text: `+3.5`, `-3.5`, `215.5`, or in a player prop or a team total with its side, such as `Over 25.5`. A positive spread needs its plus sign. Omit to rank main lines by bettor-favorable line, then price.",
           "schema": {
             "type": "string",
-            "maxLength": 32,
-            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+            "maxLength": 256,
+            "minLength": 1
           },
           "required": false
         },
@@ -3554,10 +3554,10 @@
           "in": "query",
           "schema": {
             "type": "string",
-            "maxLength": 32,
-            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+            "maxLength": 256,
+            "minLength": 1
           },
-          "description": "Filter by line value",
+          "description": "Exact line to match, as text: `+3.5`, `-3.5`, `215.5`, or in a player prop or a team total with its side, such as `Over 25.5`. A positive spread needs its plus sign.",
           "required": false
         },
         {
@@ -3717,7 +3717,7 @@
       "method": "GET",
       "path": "/api/v2/events/{event_id}/odds/best-line",
       "title": "Get Best Available Line for an Event",
-      "description": "Get Best Available Line for an Event Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and the `line` of each row in `all` names the side, for example `Over 25.5`: take the first row of your side. For every Over also send `side` `over`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
+      "description": "Get Best Available Line for an Event Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and `line` names the side: send it for one exact line, such as `Over 25.5`, or take the first row of your side from `all`. For every Over also send `side` `over`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "event_id",
@@ -3804,11 +3804,11 @@
         {
           "name": "line",
           "in": "query",
-          "description": "Exact line to match. Omit to allow main-line ranking.",
+          "description": "Exact line to match, as text: `+3.5`, `-3.5`, `215.5`, or in a player prop or a team total with its side, such as `Over 25.5`. A positive spread needs its plus sign. Omit to allow main-line ranking.",
           "schema": {
             "type": "string",
-            "maxLength": 32,
-            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+            "maxLength": 256,
+            "minLength": 1
           },
           "required": false
         },
@@ -4434,7 +4434,7 @@
       "method": "GET",
       "path": "/api/v2/odds/best-line",
       "title": "Get best available line using event_id query",
-      "description": "Get best available line using event_id query Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and the `line` of each row in `all` names the side, for example `Over 25.5`: take the first row of your side. For every Over also send `side` `over`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
+      "description": "Get best available line using event_id query Returns the best open price for one market of one game in `best`, and the ranked prices in `all`. Send `participant_id` for the team, or for Over or Under of a game total: without it all sides are ranked together, and `best` can be the other side. In a player prop or a team total both sides have the same participant, and `line` names the side: send it for one exact line, such as `Over 25.5`, or take the first row of your side from `all`. For every Over also send `side` `over`. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "event_id",
@@ -4521,11 +4521,11 @@
         {
           "name": "line",
           "in": "query",
-          "description": "Exact line to match. Omit to allow main-line ranking.",
+          "description": "Exact line to match, as text: `+3.5`, `-3.5`, `215.5`, or in a player prop or a team total with its side, such as `Over 25.5`. A positive spread needs its plus sign. Omit to allow main-line ranking.",
           "schema": {
             "type": "string",
-            "maxLength": 32,
-            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+            "maxLength": 256,
+            "minLength": 1
           },
           "required": false
         },
@@ -4905,11 +4905,11 @@
           "name": "line",
           "in": "query",
           "required": false,
-          "description": "Exact stored line string to match.",
+          "description": "Exact line of a total, such as `215.5`. Leave it out on a spread: one side of a spread alone has no consensus.",
           "schema": {
             "type": "string",
-            "maxLength": 32,
-            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+            "maxLength": 256,
+            "minLength": 1
           }
         },
         {
@@ -5071,11 +5071,11 @@
           "name": "line",
           "in": "query",
           "required": false,
-          "description": "Exact stored line string to match.",
+          "description": "Exact line of a total, such as `215.5`. Leave it out on a spread: one side of a spread alone has no consensus.",
           "schema": {
             "type": "string",
-            "maxLength": 32,
-            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+            "maxLength": 256,
+            "minLength": 1
           }
         },
         {
@@ -5259,11 +5259,11 @@
           "name": "line",
           "in": "query",
           "required": false,
-          "description": "Exact stored line string to match.",
+          "description": "Exact line of a total, such as `215.5`. Leave it out on a spread: one side of a spread alone has no consensus.",
           "schema": {
             "type": "string",
-            "maxLength": 32,
-            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+            "maxLength": 256,
+            "minLength": 1
           }
         },
         {
@@ -5449,11 +5449,11 @@
           "name": "line",
           "in": "query",
           "required": false,
-          "description": "Exact stored line string to match.",
+          "description": "Exact line to match, as text: `+3.5`, `-3.5`, `215.5`, or in a player prop or a team total with its side, such as `Over 25.5`. A positive spread needs its plus sign. Keeps only the rows at this line. Both sides are still priced.",
           "schema": {
             "type": "string",
-            "maxLength": 32,
-            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+            "maxLength": 256,
+            "minLength": 1
           }
         },
         {
@@ -5663,11 +5663,11 @@
           "name": "line",
           "in": "query",
           "required": false,
-          "description": "Exact stored line string to match.",
+          "description": "Exact line to match, as text: `+3.5`, `-3.5`, `215.5`, or in a player prop or a team total with its side, such as `Over 25.5`. A positive spread needs its plus sign. Keeps only the rows at this line. Both sides are still priced.",
           "schema": {
             "type": "string",
-            "maxLength": 32,
-            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+            "maxLength": 256,
+            "minLength": 1
           }
         },
         {
@@ -5899,11 +5899,11 @@
           "name": "line",
           "in": "query",
           "required": false,
-          "description": "Exact stored line string to match.",
+          "description": "Exact line to match, as text: `+3.5`, `-3.5`, `215.5`, or in a player prop or a team total with its side, such as `Over 25.5`. A positive spread needs its plus sign. Keeps only the rows at this line. Both sides are still priced.",
           "schema": {
             "type": "string",
-            "maxLength": 32,
-            "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+            "maxLength": 256,
+            "minLength": 1
           }
         },
         {
@@ -6056,7 +6056,7 @@
       "method": "POST",
       "path": "/api/v2/odds/parlay-book",
       "title": "Find Best Same-Book Parlay Price",
-      "description": "Find Best Same-Book Parlay Price Returns the sportsbooks that have every leg open, ranked by the combined price. Send `participant_id` with every leg, or a leg can be priced for the other side. In a player prop or a team total check the `line` of the leg in the answer: it names the side, for example `Over 25.5`. A sportsbook may not accept the combination. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns. POST computes same-book prices from existing public prices; it does not submit a bet.",
+      "description": "Find Best Same-Book Parlay Price Returns the sportsbooks that have every leg open, ranked by the combined price. Send `participant_id` with every leg, or a leg can be priced for the other side. In a player prop or a team total send `line` too, for example `Over 25.5`: it names the side. A sportsbook may not accept the combination. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns. POST computes same-book prices from existing public prices; it does not submit a bet.",
       "parameters": [],
       "body": {
         "type": "object",
@@ -6119,8 +6119,9 @@
                 },
                 "line": {
                   "type": "string",
-                  "maxLength": 32,
-                  "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+                  "description": "Exact line to match, as text: `+3.5`, `-3.5`, `215.5`, or in a player prop or a team total with its side, such as `Over 25.5`. A positive spread needs its plus sign.",
+                  "maxLength": 256,
+                  "minLength": 1
                 },
                 "include_alternates": {
                   "type": "boolean"
@@ -6171,7 +6172,7 @@
       "method": "POST",
       "path": "/api/v2/parlays/best-book",
       "title": "Find Best Same-Book Parlay Price",
-      "description": "Find Best Same-Book Parlay Price Returns the sportsbooks that have every leg open, ranked by the combined price. Send `participant_id` with every leg, or a leg can be priced for the other side. In a player prop or a team total check the `line` of the leg in the answer: it names the side, for example `Over 25.5`. A sportsbook may not accept the combination. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns. POST computes same-book prices from existing public prices; it does not submit a bet.",
+      "description": "Find Best Same-Book Parlay Price Returns the sportsbooks that have every leg open, ranked by the combined price. Send `participant_id` with every leg, or a leg can be priced for the other side. In a player prop or a team total send `line` too, for example `Over 25.5`: it names the side. A sportsbook may not accept the combination. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns. POST computes same-book prices from existing public prices; it does not submit a bet.",
       "parameters": [],
       "body": {
         "type": "object",
@@ -6234,8 +6235,9 @@
                 },
                 "line": {
                   "type": "string",
-                  "maxLength": 32,
-                  "pattern": "^[+-]?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)$"
+                  "description": "Exact line to match, as text: `+3.5`, `-3.5`, `215.5`, or in a player prop or a team total with its side, such as `Over 25.5`. A positive spread needs its plus sign.",
+                  "maxLength": 256,
+                  "minLength": 1
                 },
                 "include_alternates": {
                   "type": "boolean"
