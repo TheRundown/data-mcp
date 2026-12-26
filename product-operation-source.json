@@ -11,7 +11,8 @@
       "docs c18eb575 (2026-12-19): limit and cursor on v1GetMoneylines, v1GetSpreads and v1GetTotals, and the line ID text of these three and v1GetTeamTotals",
       "gateway e6e9f047 (2026-12-04), found 2026-12-24: period_id on v2GetBestOddsByEvent and v2GetBestOdds has no default; the gateway answers a game in progress from the live market only when the request carries no period_id",
       "docs b344cdc8 (2026-12-24): how to read v2GetMarketsDelta, and how to ask the best-line and parlay tools for one side",
-      "gateway list of 2026-12-26: line is text, such as \"Over 25.5\""
+      "gateway list of 2026-12-26: line is text, such as \"Over 25.5\"",
+      "docs a670e2ef (2026-12-26): did_not_play and dnp_reason in the text of v2GetPlayerStatsByEvent for live NBA and WNBA DNP rows"
     ]
   },
   "operations": [
@@ -156,7 +157,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/players/stats",
       "summary": "Get player game stats for an event",
-      "description": "",
+      "description": "Returns the statistics of one game, grouped by player. For NBA and WNBA games since December 26, 2026, a player who dressed but did not enter the game can carry `did_not_play`: `true` (and `dnp_reason` when a reason was given). Without `did_not_play` it is not known whether the player played (`false` may be added later, so check for `true`). With `stats_ids`, also send the IDs of `didNotPlay` and `dnpReason` from v2GetAllStats, or these players are missing.",
       "parameters": [
         {
           "name": "eventID",
