@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "source_sha256": "a6708e2d66bcf57c2bf86464394e328706e5c4458b467d6cf0f30ddbb7443ce1",
+  "source_sha256": "5a7f5841bb4ebe7467aed4bb2caf9b8d79cb336c66a33b304eb4dbcf15ecd55f",
   "fixed_origin": "https://therundown.io",
   "policy_notes": [
     "Strict caller path/query/body only; no caller URL, method, header or credentials.",
@@ -234,7 +234,7 @@
       "method": "GET",
       "path": "/api/v2/events/{eventID}/players/stats",
       "title": "Get player game stats for an event",
-      "description": "Get player game stats for an event Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
+      "description": "Get player game stats for an event Returns the statistics of one game, grouped by player. For NBA and WNBA games since December 26, 2026, a player who dressed but did not enter the game can carry `did_not_play`: `true` (and `dnp_reason` when a reason was given). Without `did_not_play` it is not known whether the player played (`false` may be added later, so check for `true`). With `stats_ids`, also send the IDs of `didNotPlay` and `dnpReason` from v2GetAllStats, or these players are missing. Read-only Product data or price calculation. Use returned canonical IDs. Access, delay and metered usage follow your connected account; never infer coverage from an empty result. One bounded request, no background polling or automatic retry. No wagers, account changes or guarantee of returns.",
       "parameters": [
         {
           "name": "eventID",
