@@ -282,3 +282,51 @@ test('a socket that does not answer is cut off', async (t) => {
   tick(5050);
   await assert.rejects(expired.result, { code: 'credential_expired' });
 });
+
+test('+EV uses the same scoped filters and limits for both channel names', () => {
+  const params = { sport_ids: [4], date: '2026-10-03', offset: -840, market_ids: [29], affiliate_ids: [19, 27],
+    period_ids: [0], venue_type: 'all', min_edge_bps: 0, min_liquidity_usd: 100, devig: 'power',
+    min_books: 3, include_alternates: true, sort: 'ev', limit: 1000, snapshot: true };
+  for (const { v2 } of [publicLiveStreamSchemas, liveStreamSchemas]) {
+    for (const channel of ['ev', 'dislocations']) {
+      const input = (p) => ({ subscriptions: [{ id: 'e', channel, params: p }] });
+      for (const valid of [params, { event_ids }, { sport_ids: [4], snapshot: true }]) {
+        assert.deepEqual(v2.parse(input(valid)).subscriptions, input(valid).subscriptions);
+      }
+      for (const invalid of [{}, { event_ids, resume }, { ...params, limit: 1001 }, { ...params, offset: -841 },
+        { ...params, min_books: 2 }, { ...params, main_line: true }, { ...params, sources: ['other'] }]) {
+        assert.equal(v2.safeParse(input(invalid)).success, false);
+      }
+      assert.equal(v2.safeParse({ ...input(params), actions: [{ action: 'resync', id: 'e', params: { min_books: 2 } }] }).success, false);
+    }
+  }
+});
+
+test('+EV keeps the requested channel on the wire and waits for both snapshots', async (t) => {
+  const subscriptions = ['ev', 'dislocations'].map((channel) => ({ id: channel, channel, params: { sport_ids: [4] } }));
+  const actions = [{ action: 'resync', id: 'ev' }, { action: 'unsubscribe', id: 'dislocations' }];
+  const data = { dislocations: [{ dislocation_bps: 205, ev_pct: 4.1 }] };
+  const snapshots = (id) => [{ type: 'snapshot', id, channel: id, snapshot_type: id, data }, { type: 'snapshot_complete', id }];
+  const delta = { type: 'delta', id: 'ev', sub_sequence: 1, meta: { type: 'dislocation' },
+    data: { dislocation_id: 'one', dislocation: data.dislocations[0] } };
+  const reply = await capture(t, { endpoint: 'v2', args: { subscriptions, actions }, answer: ({ action, id }) => ({
+    subscribe: [{ type: 'subscribed', id }, ...snapshots(id)],
+    resync: [...snapshots(id), { type: 'resync_ack', id }, delta],
+    unsubscribe: [{ type: 'unsubscribed', id }],
+  })[action] });
+  assert.deepEqual(reply.commands, [...subscriptions.map((sub) => ({ action: 'subscribe', ...sub })), ...actions]);
+  assert.deepEqual(reply.gaps, []);
+  assert.deepEqual(reply.resync_ack, ['ev']);
+  assert.deepEqual(reply.frames.filter((f) => f.type === 'snapshot'),
+    [snapshots('ev')[0], snapshots('dislocations')[0], snapshots('ev')[0]]);
+  assert.deepEqual(reply.frames.find((f) => f.type === 'delta'), delta);
+  for (const channel of ['ev', 'dislocations']) {
+    for (const params of [{ event_ids }, { event_ids, snapshot: false }]) {
+      const result = await multiplex(t, { id: 'e', channel, params }, { actions: [{ action: 'usage' }],
+        answer: ({ action }) => action === 'subscribe' ? [{ type: 'subscribed', id: 'e' }] : [{ type: 'usage' }] });
+      const wait = params.snapshot !== false;
+      assert.deepEqual(result.gaps, wait ? ['snapshot_incomplete:e', 'controls_not_sent'] : []);
+      assert.deepEqual(result.commands_sent, wait ? ['subscribe'] : ['subscribe', 'usage']);
+    }
+  }
+});

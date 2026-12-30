@@ -12,11 +12,11 @@ There are two ways to connect. Use the hosted server unless you need a local pro
 
 Add a remote MCP server in your client with that URL and that header. Do not put the key in the URL, in a prompt or in a committed file.
 
-The hosted server has 87 read-only tools. [COVERAGE.md](COVERAGE.md) lists them.
+The hosted server has 90 read-only tools. [COVERAGE.md](COVERAGE.md) lists them.
 
 ## Local server over stdio
 
-The same 87 tools run over stdio from a clone of this repository. You need Node.js 22 or later:
+The same 90 tools run over stdio from a clone of this repository. You need Node.js 22 or later:
 
 ```sh
 git clone https://github.com/TheRundown/data-mcp

@@ -1,6 +1,6 @@
 # What the Data MCP covers
 
-There are 87 read-only tools: six shortcuts for common questions, 78 public REST operations, and three that record a few seconds of a live WebSocket stream. The plan of your API key or account decides which data they return. A tool in this list is not proof that your plan includes it, or that there is a price right now.
+There are 90 read-only tools: six shortcuts for common questions, 81 public REST operations, and three that record a few seconds of a live WebSocket stream. The plan of your API key or account decides which data they return. A tool in this list is not proof that your plan includes it, or that there is a price right now.
 
 ## Shortcuts
 
@@ -71,6 +71,9 @@ Each tool is one route with its own checked path, query and body. No tool takes 
 | `v2GetConsensus` | `GET /api/v2/odds/consensus` |
 | `v2GetConsensusByEvent` | `GET /api/v2/events/{eventID}/odds/consensus` |
 | `v2GetConsensusBySportAndDate` | `GET /api/v2/sports/{sportID}/odds/consensus/{date}` |
+| `v2GetEV` | `GET /api/v2/odds/ev` |
+| `v2GetEventEV` | `GET /api/v2/events/{eventID}/odds/ev` |
+| `v2GetEVBySportAndDate` | `GET /api/v2/sports/{sportID}/odds/ev/{date}` |
 | `v2GetDislocations` | `GET /api/v2/odds/dislocations` |
 | `v2GetEventDislocations` | `GET /api/v2/events/{eventID}/odds/dislocations` |
 | `v2GetDislocationsBySportAndDate` | `GET /api/v2/sports/{sportID}/odds/dislocations/{date}` |
@@ -98,7 +101,9 @@ Each tool is one route with its own checked path, query and body. No tool takes 
 | `v1GetSportsbooks` | `GET /api/v1/sportsbooks` |
 | `v1GetSeasonTypes` | `GET /api/v1/season_types` |
 
-54 of the V2 routes also answer under `/api/v1/v2/`. They are the same handlers, so they have no tools of their own.
+For **+EV (positive expected value)**, use `v2GetEV` with `query.event_id`, `v2GetEventEV` with `path.eventID`, or `v2GetEVBySportAndDate` with `path.sportID` and `path.date`. The three corresponding `Dislocations` tools remain available. Each pair returns the same `dislocations` array. With a connected account, use these REST tools for +EV. Both +EV stream names require an eligible API key. The `ev_pct` field reports expected value as a percentage. The `dislocation_bps` field measures the probability edge in basis points.
+
+57 of the V2 routes also answer under `/api/v1/v2/`. They are the same handlers, so they have no tools of their own.
 
 Private, admin and account routes are left out, and so are the retired hedge routes of V1, which answer `410`. Answers never contain credentials or internal fields.
 
@@ -110,7 +115,7 @@ Private, admin and account routes are left out, and so are the retired hedge rou
 | --- | --- | --- |
 | `capture_v1_stream` | `/api/v1/ws` | V1 frames for the events and sportsbooks you name |
 | `capture_market_stream` | `/api/v2/ws/markets` | Price frames for events or sports, markets and sportsbooks |
-| `capture_live_stream` | `/api/v2/ws` | Up to three subscriptions to markets, scores, plays, stats, live state, futures or dislocations, with snapshot, resync, usage and unsubscribe |
+| `capture_live_stream` | `/api/v2/ws` | Up to three subscriptions to markets, scores, plays, stats, live state, futures or +EV (`ev` or `dislocations` with an eligible API key), with snapshot, resync, usage and unsubscribe |
 
 One call opens one WebSocket, records at most 5 seconds, 50 frames or 256 KiB, and closes it before it answers. Nothing keeps running afterwards, and nothing reconnects. The connection and subscription limits of your plan apply.
 
