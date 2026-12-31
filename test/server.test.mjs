@@ -413,3 +413,69 @@ test('the stdio server takes its settings from the environment', async (t) => {
   assert.deepEqual((await client.listTools()).tools.map(({ name }) => name), ALL_TOOL_NAMES);
   assert.deepEqual((await client.callTool({ name: 'list_sports', arguments: {} })).structuredContent, MISSING_CREDENTIALS);
 });
+
+test('+EV tools keep the original query, path, usage and response contracts', async (t) => {
+  const body = { meta: { count: 1 }, dislocations: [{ dislocation_bps: 205, ev_pct: 4.1, liquidity_usd: 300 }] };
+  const { client, call, calls } = await serve(t, () => json(body, { headers: { 'X-Datapoints': '1' } }));
+  const { tools } = await client.listTools();
+  const byName = new Map(tools.map((tool) => [tool.name, tool]));
+  assert.equal(byName.size, 90);
+  assert.equal(ALL_TOOL_NAMES.length, 95);
+  const query = { affiliate_ids: '19,27', market_id: 29, line: 'Over 25.5', devig: 'power',
+    min_edge_bps: 0, min_books: 3, sort: 'ev', venue_type: 'all', min_liquidity_usd: 0, limit: 2 };
+  for (const [name, prior, route, args] of [
+    ['v2GetEV', 'v2GetDislocations', '/odds/ev', { query: { ...query, event_id: 'evt-1' } }],
+    ['v2GetEventEV', 'v2GetEventDislocations', '/events/evt-1/odds/ev', { path: { eventID: 'evt-1' }, query }],
+    ['v2GetEVBySportAndDate', 'v2GetDislocationsBySportAndDate', '/sports/4/odds/ev/2026-10-03',
+      { path: { sportID: 4, date: '2026-10-03' }, query: { ...query, offset: 300 } }],
+  ]) {
+    const next = byName.get(name), old = byName.get(prior);
+    assert.deepEqual(next.inputSchema, old.inputSchema);
+    assert.deepEqual(next.outputSchema, old.outputSchema);
+    assert.deepEqual(next.annotations, old.annotations);
+    for (const tool of [next, old]) {
+      assert.match(tool.title, /\+EV/);
+      assert.match(tool.description, /positive expected value/i);
+    }
+    const replies = [];
+    for (const tool of [name, prior]) {
+      const reply = await call(tool, args);
+      const sent = calls.at(-1);
+      const url = new URL(sent.url);
+      assert.equal(url.origin + url.pathname, API + (tool === name ? route : route.replace('/ev/', '/dislocations/').replace(/\/ev$/, '/dislocations')));
+      assert.equal(sent.method, 'GET');
+      assert.equal(url.searchParams.get('line'), query.line);
+      assert.equal(reply.source_url, sent.url);
+      assert.deepEqual(reply.data, body);
+      assert.equal(String(reply.usage['x-datapoints']), '1');
+      replies.push(url.search);
+    }
+    assert.equal(replies[0], replies[1]);
+    const before = calls.length;
+    await call(name, { ...args, query: { ...args.query, min_edge_bps: -1 } }, true);
+    assert.equal(calls.length, before);
+  }
+  assert.equal(calls.length, 6);
+});
+
+test('the +EV stream description distinguishes API keys from connected accounts', async (t) => {
+  for (const oauthSecurity of [false, true]) {
+    for (const includeHedgeTools of [false, true]) {
+      const { client, calls } = await serve(t, undefined, { oauthSecurity, includeHedgeTools });
+      const { tools } = await client.listTools();
+      assert.equal(tools.length, includeHedgeTools ? 95 : 90);
+      const live = tools.find(({ name }) => name === 'capture_live_stream');
+      const channels = live.inputSchema.properties.subscriptions.items.properties.channel.enum;
+      assert.ok(channels.includes('ev') && channels.includes('dislocations'));
+      assert.equal(channels.includes('hedge'), includeHedgeTools);
+      assert.match(live.description, /"ev" or its alias "dislocations" with an eligible API key/);
+      assert.match(live.description, /With a connected account, use the REST tools for \+EV/);
+      for (const name of ['v2GetEV', 'v2GetEventEV', 'v2GetEVBySportAndDate']) {
+        const tool = tools.find((item) => item.name === name);
+        assert.equal(tool.annotations.readOnlyHint, true);
+        if (oauthSecurity) assert.deepEqual(tool._meta.securitySchemes, [{ type: 'oauth2', scopes: ['mcp:read'] }]);
+      }
+      assert.deepEqual(calls, []);
+    }
+  }
+});

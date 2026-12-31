@@ -192,14 +192,24 @@ const captureOutput = z.strictObject({
   gaps: z.array(z.string()).optional(), persistent_stream: z.literal(false).optional(), ...errorOutput,
 });
 const CONVENIENCE_TOOLS = ['list_sports', 'list_affiliates', 'list_markets', 'list_events', 'get_main_lines', 'list_futures'];
+const liveStreamDescription = (withHedge) => [
+  'Capture WebSocket updates for markets, scores, plays, stats, live game state, futures',
+  withHedge ? ', +EV or hedge.' : ' or +EV.',
+  ' For +EV (positive expected value), use channel "ev" or its alias "dislocations" with an eligible API key.',
+  ' Both default to a snapshot and send both legs together on adds, updates and removals.',
+  ' With a connected account, use the REST tools for +EV.',
+  ' Supports scoped subscriptions, snapshot, resync, usage and unsubscribe. Only plays can resume. Get initial stats through REST.',
+  ' Each channel requires access. Priced channels also need all periods, live odds, player props and no delay. Restricted plans can use REST.',
+  ' At most three subscriptions, five seconds, 50 messages and 256 KiB. The socket closes without reconnecting.',
+  ' Report gaps and incomplete snapshots or replays.',
+].join('');
 const LIVE_STREAM_TOOLS = [
   { name: 'capture_v1_stream', endpoint: 'v1', title: 'Capture legacy live lines',
     description: 'Read actual frames from the V1 WebSocket for selected events and books. Use only for legacy line contracts; prefer V2 market tools. Requires eligible WebSocket access with all periods, live/player-prop access and no delay; restricted custom plans must use REST. One bounded socket closes after at most five seconds of observation, 50 messages or 256 KiB; no ongoing background delivery.' },
   { name: 'capture_market_stream', endpoint: 'v2_markets', title: 'Capture live market prices',
     description: 'Read actual V2 market-price WebSocket frames for explicit event/sport, market and affiliate filters. Requires eligible WebSocket access with all periods, live/player-prop access and no delay; restricted custom plans must use REST. Opens one socket for at most five seconds of observation, 50 messages or 256 KiB, then closes. Empty capture is not proof of no changes or no coverage.' },
   { name: 'capture_live_stream', endpoint: 'v2', title: 'Capture multiplexed live sports data',
-    publicDescription: 'Read actual multiplexed WebSocket markets, scores, plays, stats, live game state, futures or dislocations frames. Supports scoped subscriptions and supported snapshot, resync, usage and unsubscribe controls; only plays supports durable resume. Dislocations defaults to snapshot: true and streams atomic both-legs add/update/remove deltas. Stats needs a REST baseline. Requires each channel entitlement; priced channels also need all periods, live/player-prop access and no delay. Restricted custom plans can use REST. At most three subscriptions, five seconds of observation, 50 messages and 256 KiB; the socket then closes. No continuous feed or automatic reconnect; report incomplete snapshot/replay and gaps.',
-    description: 'Read actual multiplexed WebSocket markets, scores, plays, stats, live game state, futures, dislocations or hedge frames. Supports scoped subscriptions and supported snapshot, resync, usage and unsubscribe controls; only plays supports durable resume. Dislocations defaults to snapshot: true and streams atomic both-legs add/update/remove deltas. Stats needs a REST baseline. Requires each channel entitlement; priced channels also need all periods, live/player-prop access and no delay. Restricted custom plans can use REST. At most three subscriptions, five seconds of observation, 50 messages and 256 KiB; the socket then closes. No continuous feed or automatic reconnect; report incomplete snapshot/replay and gaps.' },
+    publicDescription: liveStreamDescription(false), description: liveStreamDescription(true) },
   { name: 'capture_hedge_stream', endpoint: 'v2_hedge', title: 'Capture hedge data updates',
     description: 'Read actual frames from the dedicated V2 hedge WebSocket for selected events and books. Requires HedgeAccess or an eligible pass; this dedicated route has its own gate. Returns server-provided calculations only; places no wagers. Capture closes after at most five seconds of observation, 50 messages or 256 KiB. No guaranteed opportunities or continuous coverage.' },
 ];

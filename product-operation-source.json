@@ -12,7 +12,8 @@
       "gateway e6e9f047 (2026-12-04), found 2026-12-24: period_id on v2GetBestOddsByEvent and v2GetBestOdds has no default; the gateway answers a game in progress from the live market only when the request carries no period_id",
       "docs b344cdc8 (2026-12-24): how to read v2GetMarketsDelta, and how to ask the best-line and parlay tools for one side",
       "gateway list of 2026-12-26: line is text, such as \"Over 25.5\"",
-      "docs a670e2ef (2026-12-26): did_not_play and dnp_reason in the text of v2GetPlayerStatsByEvent for live NBA and WNBA DNP rows"
+      "docs a670e2ef (2026-12-26): did_not_play and dnp_reason in the text of v2GetPlayerStatsByEvent for live NBA and WNBA DNP rows",
+      "2026-12-30: three +EV reads with the same inputs and response fields as the existing dislocations reads."
     ]
   },
   "operations": [
@@ -3743,8 +3744,8 @@
       "operationId": "v2GetDislocations",
       "method": "GET",
       "path": "/api/v2/odds/dislocations",
-      "summary": "Get cross-venue dislocations",
-      "description": "Scan a single event for ranked positive-edge price dislocations where prediction exchanges (Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook) or retail sportsbooks quote richer than de-vigged fair-value sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way). Omit market_id/period_id to scan all prematch markets and non-live periods from memory. Exchanges never vote in the sportsbook core. Requires Ultra+ API access.",
+      "summary": "+EV for one event (alias)",
+      "description": "Alias of v2GetEV. Provide event_id in the query. Rank prematch prices with positive expected value (+EV) against fair probabilities from independent sportsbooks. Exchanges are the default targets and do not contribute to the consensus. Set venue_type to sportsbook or all to include sportsbooks. Omit market_id and period_id to scan all prematch markets and periods. Results use the dislocations field. Requires Ultra+ API access.",
       "parameters": [
         {
           "name": "odds_format",
@@ -3775,7 +3776,7 @@
           "name": "market_id",
           "in": "query",
           "required": false,
-          "description": "Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way); live markets are rejected.",
+          "description": "Prematch market ID. Omit it for all prematch markets, including team totals and player props. Live markets are excluded.",
           "schema": {
             "type": "integer",
             "minimum": 1
@@ -3785,7 +3786,7 @@
           "name": "period_id",
           "in": "query",
           "required": false,
-          "description": "Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods are rejected.",
+          "description": "Prematch period ID. Use 0 for the full game or omit the filter for all prematch periods.",
           "schema": {
             "type": "integer",
             "minimum": 0
@@ -3795,7 +3796,7 @@
           "name": "line",
           "in": "query",
           "required": false,
-          "description": "Exact line to match, as text: `+3.5`, `-3.5`, `215.5`, or in a player prop or a team total with its side, such as `Over 25.5`. A positive spread needs its plus sign. Keeps only the rows at this line. Both sides are still priced.",
+          "description": "Exact line as text, such as +3.5, -3.5, 215.5, or Over 25.5. Include the plus sign on positive spreads. Both sides are priced.",
           "schema": {
             "type": "string"
           }
@@ -3823,7 +3824,7 @@
           "name": "venue_type",
           "in": "query",
           "required": false,
-          "description": "Target venue class to score against sportsbook fair consensus.",
+          "description": "Compare exchange prices, sportsbook prices, or both with the sportsbook consensus.",
           "schema": {
             "type": "string",
             "enum": [
@@ -3838,7 +3839,7 @@
           "name": "min_edge_bps",
           "in": "query",
           "required": false,
-          "description": "Minimum positive probability dislocation in basis points.",
+          "description": "Minimum gap between fair and implied probability, in basis points.",
           "schema": {
             "type": "integer",
             "minimum": 0,
@@ -3862,7 +3863,7 @@
           "name": "sort",
           "in": "query",
           "required": false,
-          "description": "Ranking order for returned dislocations (edge, ev, or profit).",
+          "description": "Rank +EV prices by probability edge, expected value or estimated executable profit.",
           "schema": {
             "type": "string",
             "enum": [
@@ -3877,7 +3878,7 @@
           "name": "devig",
           "in": "query",
           "required": false,
-          "description": "Margin-removal method for fair-value sportsbook consensus.",
+          "description": "Method for removing the sportsbook margin when estimating fair probabilities.",
           "schema": {
             "type": "string",
             "enum": [
@@ -3893,7 +3894,7 @@
           "name": "min_books",
           "in": "query",
           "required": false,
-          "description": "Minimum independent sportsbooks required for consensus (3..20).",
+          "description": "Minimum number of independent sportsbooks in the consensus, from 3 to 20.",
           "schema": {
             "type": "integer",
             "minimum": 3,
@@ -3925,8 +3926,8 @@
       "operationId": "v2GetEventDislocations",
       "method": "GET",
       "path": "/api/v2/events/{eventID}/odds/dislocations",
-      "summary": "Get event cross-venue dislocations",
-      "description": "Path-parameter variant scanning one event for ranked positive-edge cross-venue and retail sportsbook dislocations versus fair-value sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way). Omit market_id/period_id to scan all prematch markets and non-live periods from memory. Requires Ultra+ API access.",
+      "summary": "+EV by event ID (alias)",
+      "description": "Alias of v2GetEventEV. Provide eventID in the path. Rank prematch prices with positive expected value (+EV) against fair probabilities from independent sportsbooks. Exchanges are the default targets and do not contribute to the consensus. Set venue_type to sportsbook or all to include sportsbooks. Omit market_id and period_id to scan all prematch markets and periods. Results use the dislocations field. Requires Ultra+ API access.",
       "parameters": [
         {
           "name": "eventID",
@@ -3957,7 +3958,7 @@
           "name": "market_id",
           "in": "query",
           "required": false,
-          "description": "Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way); live markets are rejected.",
+          "description": "Prematch market ID. Omit it for all prematch markets, including team totals and player props. Live markets are excluded.",
           "schema": {
             "type": "integer",
             "minimum": 1
@@ -3967,7 +3968,7 @@
           "name": "period_id",
           "in": "query",
           "required": false,
-          "description": "Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods are rejected.",
+          "description": "Prematch period ID. Use 0 for the full game or omit the filter for all prematch periods.",
           "schema": {
             "type": "integer",
             "minimum": 0
@@ -3977,7 +3978,7 @@
           "name": "line",
           "in": "query",
           "required": false,
-          "description": "Exact line to match, as text: `+3.5`, `-3.5`, `215.5`, or in a player prop or a team total with its side, such as `Over 25.5`. A positive spread needs its plus sign. Keeps only the rows at this line. Both sides are still priced.",
+          "description": "Exact line as text, such as +3.5, -3.5, 215.5, or Over 25.5. Include the plus sign on positive spreads. Both sides are priced.",
           "schema": {
             "type": "string"
           }
@@ -4005,7 +4006,7 @@
           "name": "venue_type",
           "in": "query",
           "required": false,
-          "description": "Target venue class to score against sportsbook fair consensus.",
+          "description": "Compare exchange prices, sportsbook prices, or both with the sportsbook consensus.",
           "schema": {
             "type": "string",
             "enum": [
@@ -4020,7 +4021,7 @@
           "name": "min_edge_bps",
           "in": "query",
           "required": false,
-          "description": "Minimum positive probability dislocation in basis points.",
+          "description": "Minimum gap between fair and implied probability, in basis points.",
           "schema": {
             "type": "integer",
             "minimum": 0,
@@ -4044,7 +4045,7 @@
           "name": "sort",
           "in": "query",
           "required": false,
-          "description": "Ranking order for returned dislocations (edge, ev, or profit).",
+          "description": "Rank +EV prices by probability edge, expected value or estimated executable profit.",
           "schema": {
             "type": "string",
             "enum": [
@@ -4059,7 +4060,7 @@
           "name": "devig",
           "in": "query",
           "required": false,
-          "description": "Margin-removal method for fair-value sportsbook consensus.",
+          "description": "Method for removing the sportsbook margin when estimating fair probabilities.",
           "schema": {
             "type": "string",
             "enum": [
@@ -4075,7 +4076,7 @@
           "name": "min_books",
           "in": "query",
           "required": false,
-          "description": "Minimum independent sportsbooks required for consensus (3..20).",
+          "description": "Minimum number of independent sportsbooks in the consensus, from 3 to 20.",
           "schema": {
             "type": "integer",
             "minimum": 3,
@@ -4107,8 +4108,8 @@
       "operationId": "v2GetDislocationsBySportAndDate",
       "method": "GET",
       "path": "/api/v2/sports/{sportID}/odds/dislocations/{date}",
-      "summary": "Get cross-venue dislocations by sport and date",
-      "description": "Scan a prematch sport/date slate for ranked positive-edge dislocations across prediction exchanges (Kalshi, Polymarket, Polymarket US, Novig, ProphetX, Gemini, Matchbook) and/or retail sportsbooks versus de-vigged fair-value sportsbook consensus across all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way), with top-of-book USD liquidity and EV/Kelly metrics. Omit market_id/period_id to scan all prematch markets and non-live periods from memory. Requires Ultra+ API access.",
+      "summary": "+EV by sport and date (alias)",
+      "description": "Alias of v2GetEVBySportAndDate. Provide sportID and date in the path. Rank prematch prices with positive expected value (+EV) against fair probabilities from independent sportsbooks. Exchanges are the default targets and do not contribute to the consensus. Set venue_type to sportsbook or all to include sportsbooks. Omit market_id and period_id to scan all prematch markets and periods. Results use the dislocations field. Requires Ultra+ API access.",
       "parameters": [
         {
           "name": "sportID",
@@ -4162,7 +4163,7 @@
           "name": "market_id",
           "in": "query",
           "required": false,
-          "description": "Optional prematch market ID. Omit to scan all prematch markets (moneyline, spread, total, halves/quarters, team totals, player props, 3-way); live markets are rejected.",
+          "description": "Prematch market ID. Omit it for all prematch markets, including team totals and player props. Live markets are excluded.",
           "schema": {
             "type": "integer",
             "minimum": 1
@@ -4172,7 +4173,7 @@
           "name": "period_id",
           "in": "query",
           "required": false,
-          "description": "Optional non-live period ID (0 is full game). Omit to scan all non-live periods; live periods are rejected.",
+          "description": "Prematch period ID. Use 0 for the full game or omit the filter for all prematch periods.",
           "schema": {
             "type": "integer",
             "minimum": 0
@@ -4182,7 +4183,7 @@
           "name": "line",
           "in": "query",
           "required": false,
-          "description": "Exact line to match, as text: `+3.5`, `-3.5`, `215.5`, or in a player prop or a team total with its side, such as `Over 25.5`. A positive spread needs its plus sign. Keeps only the rows at this line. Both sides are still priced.",
+          "description": "Exact line as text, such as +3.5, -3.5, 215.5, or Over 25.5. Include the plus sign on positive spreads. Both sides are priced.",
           "schema": {
             "type": "string"
           }
@@ -4210,7 +4211,7 @@
           "name": "venue_type",
           "in": "query",
           "required": false,
-          "description": "Target venue class to score against sportsbook fair consensus.",
+          "description": "Compare exchange prices, sportsbook prices, or both with the sportsbook consensus.",
           "schema": {
             "type": "string",
             "enum": [
@@ -4225,7 +4226,7 @@
           "name": "min_edge_bps",
           "in": "query",
           "required": false,
-          "description": "Minimum positive probability dislocation in basis points.",
+          "description": "Minimum gap between fair and implied probability, in basis points.",
           "schema": {
             "type": "integer",
             "minimum": 0,
@@ -4249,7 +4250,7 @@
           "name": "sort",
           "in": "query",
           "required": false,
-          "description": "Ranking order for returned dislocations (edge, ev, or profit).",
+          "description": "Rank +EV prices by probability edge, expected value or estimated executable profit.",
           "schema": {
             "type": "string",
             "enum": [
@@ -4264,7 +4265,7 @@
           "name": "devig",
           "in": "query",
           "required": false,
-          "description": "Margin-removal method for fair-value sportsbook consensus.",
+          "description": "Method for removing the sportsbook margin when estimating fair probabilities.",
           "schema": {
             "type": "string",
             "enum": [
@@ -4280,7 +4281,7 @@
           "name": "min_books",
           "in": "query",
           "required": false,
-          "description": "Minimum independent sportsbooks required for consensus (3..20).",
+          "description": "Minimum number of independent sportsbooks in the consensus, from 3 to 20.",
           "schema": {
             "type": "integer",
             "minimum": 3,
@@ -5498,6 +5499,575 @@
       "public_contract_source": "published_docs_openapi",
       "mcp_tools": [],
       "baseline_actions": null
+    },
+    {
+      "operationId": "v2GetEV",
+      "method": "GET",
+      "path": "/api/v2/odds/ev",
+      "summary": "+EV for one event",
+      "description": "Provide event_id in the query. Rank prematch prices with positive expected value (+EV) against fair probabilities from independent sportsbooks. Exchanges are the default targets and do not contribute to the consensus. Set venue_type to sportsbook or all to include sportsbooks. Omit market_id and period_id to scan all prematch markets and periods. Results use the dislocations field. Requires Ultra+ API access.",
+      "parameters": [
+        {
+          "name": "odds_format",
+          "in": "query",
+          "required": false,
+          "description": "Odds representation for REST prices (american, decimal, fractional, probability).",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "american",
+              "decimal",
+              "fractional",
+              "probability"
+            ],
+            "default": "american"
+          }
+        },
+        {
+          "name": "event_id",
+          "in": "query",
+          "required": true,
+          "description": "Canonical V2 event identifier.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "market_id",
+          "in": "query",
+          "required": false,
+          "description": "Prematch market ID. Omit it for all prematch markets, including team totals and player props. Live markets are excluded.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "period_id",
+          "in": "query",
+          "required": false,
+          "description": "Prematch period ID. Use 0 for the full game or omit the filter for all prematch periods.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        {
+          "name": "line",
+          "in": "query",
+          "required": false,
+          "description": "Exact line as text, such as +3.5, -3.5, 215.5, or Over 25.5. Include the plus sign on positive spreads. Both sides are priced.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "include_alternates",
+          "in": "query",
+          "required": false,
+          "description": "Consider alternate/extended lines when no exact line is specified.",
+          "schema": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        {
+          "name": "affiliate_ids",
+          "in": "query",
+          "required": false,
+          "description": "Comma-separated positive affiliate IDs intersected with allowed books.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "venue_type",
+          "in": "query",
+          "required": false,
+          "description": "Compare exchange prices, sportsbook prices, or both with the sportsbook consensus.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "exchange",
+              "sportsbook",
+              "all"
+            ],
+            "default": "exchange"
+          }
+        },
+        {
+          "name": "min_edge_bps",
+          "in": "query",
+          "required": false,
+          "description": "Minimum gap between fair and implied probability, in basis points.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "default": 50
+          }
+        },
+        {
+          "name": "min_liquidity_usd",
+          "in": "query",
+          "required": false,
+          "description": "Minimum top-of-book USD liquidity for exchange quotes.",
+          "schema": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000,
+            "default": 100
+          }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "description": "Rank +EV prices by probability edge, expected value or estimated executable profit.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "edge",
+              "ev",
+              "profit"
+            ],
+            "default": "edge"
+          }
+        },
+        {
+          "name": "devig",
+          "in": "query",
+          "required": false,
+          "description": "Method for removing the sportsbook margin when estimating fair probabilities.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "power",
+              "multiplicative",
+              "shin",
+              "curve"
+            ],
+            "default": "power"
+          }
+        },
+        {
+          "name": "min_books",
+          "in": "query",
+          "required": false,
+          "description": "Minimum number of independent sportsbooks in the consensus, from 3 to 20.",
+          "schema": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 20,
+            "default": 3
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Maximum rows to return (1..1000).",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 250
+          }
+        }
+      ],
+      "request_body": null,
+      "status": "public_read",
+      "published_docs_spec": false,
+      "public_contract_source": "customer_route_and_handler",
+      "mcp_tools": [],
+      "baseline_actions": null
+    },
+    {
+      "operationId": "v2GetEventEV",
+      "method": "GET",
+      "path": "/api/v2/events/{eventID}/odds/ev",
+      "summary": "+EV by event ID",
+      "description": "Provide eventID in the path. Rank prematch prices with positive expected value (+EV) against fair probabilities from independent sportsbooks. Exchanges are the default targets and do not contribute to the consensus. Set venue_type to sportsbook or all to include sportsbooks. Omit market_id and period_id to scan all prematch markets and periods. Results use the dislocations field. Requires Ultra+ API access.",
+      "parameters": [
+        {
+          "name": "eventID",
+          "in": "path",
+          "required": true,
+          "description": "Canonical V2 event identifier.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "odds_format",
+          "in": "query",
+          "required": false,
+          "description": "Odds representation for REST prices (american, decimal, fractional, probability).",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "american",
+              "decimal",
+              "fractional",
+              "probability"
+            ],
+            "default": "american"
+          }
+        },
+        {
+          "name": "market_id",
+          "in": "query",
+          "required": false,
+          "description": "Prematch market ID. Omit it for all prematch markets, including team totals and player props. Live markets are excluded.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "period_id",
+          "in": "query",
+          "required": false,
+          "description": "Prematch period ID. Use 0 for the full game or omit the filter for all prematch periods.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        {
+          "name": "line",
+          "in": "query",
+          "required": false,
+          "description": "Exact line as text, such as +3.5, -3.5, 215.5, or Over 25.5. Include the plus sign on positive spreads. Both sides are priced.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "include_alternates",
+          "in": "query",
+          "required": false,
+          "description": "Consider alternate/extended lines when no exact line is specified.",
+          "schema": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        {
+          "name": "affiliate_ids",
+          "in": "query",
+          "required": false,
+          "description": "Comma-separated positive affiliate IDs intersected with allowed books.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "venue_type",
+          "in": "query",
+          "required": false,
+          "description": "Compare exchange prices, sportsbook prices, or both with the sportsbook consensus.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "exchange",
+              "sportsbook",
+              "all"
+            ],
+            "default": "exchange"
+          }
+        },
+        {
+          "name": "min_edge_bps",
+          "in": "query",
+          "required": false,
+          "description": "Minimum gap between fair and implied probability, in basis points.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "default": 50
+          }
+        },
+        {
+          "name": "min_liquidity_usd",
+          "in": "query",
+          "required": false,
+          "description": "Minimum top-of-book USD liquidity for exchange quotes.",
+          "schema": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000,
+            "default": 100
+          }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "description": "Rank +EV prices by probability edge, expected value or estimated executable profit.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "edge",
+              "ev",
+              "profit"
+            ],
+            "default": "edge"
+          }
+        },
+        {
+          "name": "devig",
+          "in": "query",
+          "required": false,
+          "description": "Method for removing the sportsbook margin when estimating fair probabilities.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "power",
+              "multiplicative",
+              "shin",
+              "curve"
+            ],
+            "default": "power"
+          }
+        },
+        {
+          "name": "min_books",
+          "in": "query",
+          "required": false,
+          "description": "Minimum number of independent sportsbooks in the consensus, from 3 to 20.",
+          "schema": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 20,
+            "default": 3
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Maximum rows to return (1..1000).",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 250
+          }
+        }
+      ],
+      "request_body": null,
+      "status": "public_read",
+      "published_docs_spec": false,
+      "public_contract_source": "customer_route_and_handler",
+      "mcp_tools": [],
+      "baseline_actions": null
+    },
+    {
+      "operationId": "v2GetEVBySportAndDate",
+      "method": "GET",
+      "path": "/api/v2/sports/{sportID}/odds/ev/{date}",
+      "summary": "+EV by sport and date",
+      "description": "Provide sportID and date in the path. Rank prematch prices with positive expected value (+EV) against fair probabilities from independent sportsbooks. Exchanges are the default targets and do not contribute to the consensus. Set venue_type to sportsbook or all to include sportsbooks. Omit market_id and period_id to scan all prematch markets and periods. Results use the dislocations field. Requires Ultra+ API access.",
+      "parameters": [
+        {
+          "name": "sportID",
+          "in": "path",
+          "required": true,
+          "description": "Numeric TheRundown sport or league identifier.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "date",
+          "in": "path",
+          "required": true,
+          "description": "Target date in YYYY-MM-DD format.",
+          "schema": {
+            "type": "string",
+            "format": "date"
+          }
+        },
+        {
+          "name": "offset",
+          "in": "query",
+          "required": false,
+          "description": "Timezone offset in minutes from UTC (-840..840).",
+          "schema": {
+            "type": "integer",
+            "minimum": -840,
+            "maximum": 840,
+            "default": 0
+          }
+        },
+        {
+          "name": "odds_format",
+          "in": "query",
+          "required": false,
+          "description": "Odds representation for REST prices (american, decimal, fractional, probability).",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "american",
+              "decimal",
+              "fractional",
+              "probability"
+            ],
+            "default": "american"
+          }
+        },
+        {
+          "name": "market_id",
+          "in": "query",
+          "required": false,
+          "description": "Prematch market ID. Omit it for all prematch markets, including team totals and player props. Live markets are excluded.",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "period_id",
+          "in": "query",
+          "required": false,
+          "description": "Prematch period ID. Use 0 for the full game or omit the filter for all prematch periods.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        {
+          "name": "line",
+          "in": "query",
+          "required": false,
+          "description": "Exact line as text, such as +3.5, -3.5, 215.5, or Over 25.5. Include the plus sign on positive spreads. Both sides are priced.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "include_alternates",
+          "in": "query",
+          "required": false,
+          "description": "Consider alternate/extended lines when no exact line is specified.",
+          "schema": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        {
+          "name": "affiliate_ids",
+          "in": "query",
+          "required": false,
+          "description": "Comma-separated positive affiliate IDs intersected with allowed books.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "venue_type",
+          "in": "query",
+          "required": false,
+          "description": "Compare exchange prices, sportsbook prices, or both with the sportsbook consensus.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "exchange",
+              "sportsbook",
+              "all"
+            ],
+            "default": "exchange"
+          }
+        },
+        {
+          "name": "min_edge_bps",
+          "in": "query",
+          "required": false,
+          "description": "Minimum gap between fair and implied probability, in basis points.",
+          "schema": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10000,
+            "default": 50
+          }
+        },
+        {
+          "name": "min_liquidity_usd",
+          "in": "query",
+          "required": false,
+          "description": "Minimum top-of-book USD liquidity for exchange quotes.",
+          "schema": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 100000000,
+            "default": 100
+          }
+        },
+        {
+          "name": "sort",
+          "in": "query",
+          "required": false,
+          "description": "Rank +EV prices by probability edge, expected value or estimated executable profit.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "edge",
+              "ev",
+              "profit"
+            ],
+            "default": "edge"
+          }
+        },
+        {
+          "name": "devig",
+          "in": "query",
+          "required": false,
+          "description": "Method for removing the sportsbook margin when estimating fair probabilities.",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "power",
+              "multiplicative",
+              "shin",
+              "curve"
+            ],
+            "default": "power"
+          }
+        },
+        {
+          "name": "min_books",
+          "in": "query",
+          "required": false,
+          "description": "Minimum number of independent sportsbooks in the consensus, from 3 to 20.",
+          "schema": {
+            "type": "integer",
+            "minimum": 3,
+            "maximum": 20,
+            "default": 3
+          }
+        },
+        {
+          "name": "limit",
+          "in": "query",
+          "required": false,
+          "description": "Maximum rows to return (1..1000).",
+          "schema": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "default": 250
+          }
+        }
+      ],
+      "request_body": null,
+      "status": "public_read",
+      "published_docs_spec": false,
+      "public_contract_source": "customer_route_and_handler",
+      "mcp_tools": [],
+      "baseline_actions": null
     }
   ],
   "compatibility_aliases": [
@@ -5770,6 +6340,21 @@
       "method": "GET",
       "path": "/api/v1/v2/sports/{sportID}/odds/dislocations/{date}",
       "operationId": "v2GetDislocationsBySportAndDate"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v2/odds/ev",
+      "operationId": "v2GetEV"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v2/events/{eventID}/odds/ev",
+      "operationId": "v2GetEventEV"
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/v2/sports/{sportID}/odds/ev/{date}",
+      "operationId": "v2GetEVBySportAndDate"
     }
   ],
   "retired_operations": [

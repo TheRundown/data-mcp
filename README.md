@@ -2,9 +2,11 @@
 
 > This is the official TheRundown source repository. `aigeon-ai/therundown` is unofficial.
 
-This server gives AI assistants read-only access to TheRundown's Product API. It has 87 tools: 78 for public REST operations, three that record a few seconds of a live WebSocket stream, and six shortcuts for common questions. [COVERAGE.md](COVERAGE.md) lists them.
+This server gives AI assistants read-only access to TheRundown's Product API. It has 90 tools: 81 for public REST operations, three that record a few seconds of a live WebSocket stream, and six shortcuts for common questions. [COVERAGE.md](COVERAGE.md) lists them.
 
 Listing the tools needs no key and makes no Product API call. Every data tool needs your API key or a connected account. Keep credentials out of prompts, URLs, source code and logs.
+
+For **+EV (positive expected value)**, use `v2GetEV` or `v2GetEventEV` for one event and `v2GetEVBySportAndDate` for a day. For a short +EV stream capture, connect with an eligible API key and use `capture_live_stream` with channel `ev`. With a connected account, use the REST tools for +EV. The three `Dislocations` tools and the `dislocations` channel still work.
 
 ## Hosted server
 

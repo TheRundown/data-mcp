@@ -33,7 +33,13 @@ const commonParams = {
   period_ids: v1Ids(12).optional(), venue_type: z.enum(['exchange', 'sportsbook', 'all']).optional(), min_edge_bps: z.number().int().min(0).max(10000).optional(), min_liquidity_usd: z.number().min(0).max(100000000).optional(), devig: z.enum(['power', 'multiplicative', 'shin', 'curve']).optional(), min_books: z.number().int().min(3).max(20).optional(), include_alternates: z.boolean().optional(), sort: z.enum(['edge', 'ev', 'profit']).optional(),
 };
 const subscriptionId = z.string().regex(/^[A-Za-z0-9_-]{1,32}$/);
-const channels = ['markets', 'scores', 'plays', 'stats', 'live', 'live_game_state', 'game_state', 'futures', 'dislocations'];
+const channels = ['markets', 'scores', 'plays', 'stats', 'live', 'live_game_state', 'game_state', 'futures', 'dislocations', 'ev'];
+
+// Share validation and snapshot behavior. Send each subscription exactly as requested.
+function channelKind(channel) {
+  if (channel === 'dislocations') return 'ev';
+  return ['live_game_state', 'game_state'].includes(channel) ? 'live' : channel;
+}
 
 function validateSubscriptions({ subscriptions, actions }, add) {
   const seen = new Map();
@@ -52,25 +58,25 @@ function validateSubscriptions({ subscriptions, actions }, add) {
   }
 }
 
-function validateSubscription({ channel, params: p }, add) {
+function validateSubscription({ channel: requested, params: p }, add) {
+  const channel = channelKind(requested);
   const filterKeys = {
     markets: ['sport_ids', 'event_ids', 'market_ids', 'affiliate_ids', 'main_line', 'snapshot', 'date', 'offset', 'participant_ids', 'participant_type', 'hide_no_markets', 'event_status', 'exclude_status'],
     futures: ['sport_ids', 'event_ids', 'market_ids', 'affiliate_ids', 'main_line', 'snapshot'],
-    dislocations: ['sport_ids', 'event_ids', 'date', 'offset', 'market_ids', 'period_ids', 'affiliate_ids', 'venue_type', 'min_edge_bps', 'min_liquidity_usd', 'devig', 'min_books', 'include_alternates', 'sort', 'limit', 'snapshot'],
+    ev: ['sport_ids', 'event_ids', 'date', 'offset', 'market_ids', 'period_ids', 'affiliate_ids', 'venue_type', 'min_edge_bps', 'min_liquidity_usd', 'devig', 'min_books', 'include_alternates', 'sort', 'limit', 'snapshot'],
     scores: ['sport_ids', 'event_ids', 'snapshot', 'date', 'offset', 'event_status', 'exclude_status'],
     plays: ['sport_ids', 'event_ids', 'snapshot', 'limit', 'before_sequence', 'after_sequence', 'resume'],
     stats: ['sport_ids', 'event_ids'],
     live: ['sport_ids', 'event_ids', 'snapshot', 'date', 'offset', 'event_status', 'exclude_status', 'limit', 'before_sequence', 'after_sequence'],
     hedge: ['event_ids', 'affiliate_ids', 'sources', 'min_percent', 'include_live', 'include_links'],
   };
-  const canonical = ['live_game_state', 'game_state'].includes(channel) ? 'live' : channel;
-  if (Object.entries(p).some(([key, value]) => value !== undefined && !filterKeys[canonical].includes(key))) add('An option is unsupported by the selected channel.');
+  if (Object.entries(p).some(([key, value]) => value !== undefined && !filterKeys[channel].includes(key))) add('An option is unsupported by the selected channel.');
   if (!(p.event_ids?.length || p.sport_ids?.length || p.resume)) add('Each subscription requires event or sport scope.');
   const priced = ['markets', 'futures'].includes(channel);
   if (priced && (!p.market_ids?.length || !p.affiliate_ids?.length)) add('Price subscriptions require market_ids and affiliate_ids.');
   if (channel === 'hedge' && (!p.event_ids?.length || !p.affiliate_ids?.length)) add('Hedge subscriptions require event_ids and affiliate_ids.');
-  if (!priced && channel !== 'hedge' && channel !== 'dislocations' && (p.market_ids || p.affiliate_ids || p.main_line !== undefined)) add('This channel does not support market/book filters.');
-  if (channel !== 'dislocations' && p.limit !== undefined && p.limit > 500) add('Limit cannot exceed 500 on this channel.');
+  if (!priced && channel !== 'hedge' && channel !== 'ev' && (p.market_ids || p.affiliate_ids || p.main_line !== undefined)) add('This channel does not support market/book filters.');
+  if (channel !== 'ev' && p.limit !== undefined && p.limit > 500) add('Limit cannot exceed 500 on this channel.');
   if (channel !== 'hedge' && ['sources', 'min_percent', 'include_live', 'include_links'].some((key) => p[key] !== undefined)) add('Hedge options require the hedge channel.');
   if (channel === 'hedge' && (p.sport_ids || p.market_ids || p.main_line !== undefined)) add('Hedge supports event and affiliate scope, not sport or market filters.');
   if (p.before_sequence && p.after_sequence) add('before_sequence and after_sequence are mutually exclusive.');
@@ -83,7 +89,7 @@ function validateSubscription({ channel, params: p }, add) {
     else if (channel === 'plays' && !p.event_ids?.length) add('Play snapshots require event_ids.');
     else if (channel === 'futures') {
       if (!p.sport_ids?.length || p.date || (p.event_ids?.length && p.sport_ids.length !== 1)) add('Futures snapshots require sport_ids, no date, and one sport for event scope.');
-    } else if (channel !== 'dislocations' && !p.event_ids?.length && !(p.sport_ids?.length && p.date)) add('Snapshots require event_ids or sport_ids plus date.');
+    } else if (channel !== 'ev' && !p.event_ids?.length && !(p.sport_ids?.length && p.date)) add('Snapshots require event_ids or sport_ids plus date.');
   }
 }
 
@@ -169,7 +175,7 @@ export async function captureWebSocket({ endpoint, apiKey, args, signal, expires
     if (left > 0) waiting[kind].set(id, left - 1);
     return left === 1;
   };
-  for (const { id, channel, params: { snapshot = channel === 'dislocations', resume: resumed } } of args.subscriptions ?? []) {
+  for (const { id, channel, params: { snapshot = channelKind(channel) === 'ev', resume: resumed } } of args.subscriptions ?? []) {
     if (snapshot) expect('snapshot', id);
     if (resumed) expect('resume', id);
   }
